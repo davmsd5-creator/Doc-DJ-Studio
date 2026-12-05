@@ -2,7 +2,7 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
-## [0.2.0] - Étape 3 : premier moteur audio (en cours de validation)
+## [0.2.0] - 2026-12-05 - Étape 3 : premier moteur audio
 
 ### Ajouté
 
@@ -30,7 +30,10 @@ Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 - Linux (machine de développement) : sortie audio ALSA enregistrée de bout en bout, son de test mesuré
   à −18,00 dBFS et 440,00 Hz, silence exact avant et après, aucun saut plus grand qu'une sinusoïde normale ;
   réglage du tampon gardé après un redémarrage.
-- macOS et Windows : à vérifier à l'oreille par DOC ART.
+- macOS 26.5.1, Apple Silicon (test de DOC ART) : le DDJ-FLX10 est détecté et utilisé comme sortie
+  (44,1 kHz, tampon de 512 échantillons), le son de test fonctionne.
+- macOS et Windows sur GitHub : compilation sans avertissement dans notre code, tests, et test d'ouverture.
+- Windows sur un vrai PC : pas encore testé.
 
 ## [0.1.0] - 2026-12-05 - Jalon 1
 

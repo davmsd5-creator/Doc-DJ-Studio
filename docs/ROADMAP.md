@@ -6,7 +6,7 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | --- | --- | --- |
 | 1 | Création du projet JUCE / CMake | Fait (v0.1.0) |
 | 2 | Configuration Windows et macOS (compilation automatique) | Fait (v0.1.0) |
-| 3 | Premier moteur audio fonctionnel | En validation (v0.2.0) |
+| 3 | Premier moteur audio fonctionnel | Fait (v0.2.0) |
 | 4 | Création des deux decks | À venir |
 | 5 | Lecture de fichiers audio | À venir |
 | 6 | Mixer et routage audio | À venir |
@@ -37,7 +37,7 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 - [x] Les tests passent.
 - [x] Aucun élément ne fait semblant de fonctionner.
 
-## Étape 3 : premier moteur audio (en validation)
+## Étape 3 : premier moteur audio : validée le 5 décembre 2026
 
 - [x] La sortie audio s'ouvre au lancement et joue du silence, sans entrée audio.
 - [x] Settings : choix du pilote, de la sortie, des canaux, de la fréquence et du tampon.
@@ -46,7 +46,6 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 - [x] Barre d'état avec les vraies informations audio.
 - [x] Tests automatiques, dont l'absence d'allocation mémoire dans le rendu audio.
 - [x] Chaîne complète vérifiée sous Linux : son enregistré, mesuré à −18,00 dBFS et 440,00 Hz, sans clic.
-- [ ] GitHub Actions vert sur macOS et Windows.
-- [ ] DOC ART entend le son de test sur son Mac.
-- [ ] DOC ART entend le son de test sur la sortie du DDJ-FLX10 (s'il est branché au Mac).
+- [x] GitHub Actions vert sur macOS et Windows (tests et test d'ouverture).
+- [x] Test de DOC ART sur son Mac : le DDJ-FLX10 est détecté et utilisé comme sortie, le son de test fonctionne.
 - [ ] Windows sur un vrai PC : à tester dès que possible.
