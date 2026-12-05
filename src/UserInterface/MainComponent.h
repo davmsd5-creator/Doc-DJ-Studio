@@ -7,7 +7,9 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "AudioEngine/AudioEngine.h"
+#include "DeckManager/DeckManager.h"
 #include "UserInterface/AudioSettingsComponent.h"
+#include "UserInterface/DeckComponent.h"
 #include "UserInterface/PlaceholderPanel.h"
 #include "UserInterface/StatusBar.h"
 #include "UserInterface/TopBar.h"
@@ -22,7 +24,7 @@ namespace docdj
     class MainComponent final : public juce::Component
     {
     public:
-        explicit MainComponent (AudioEngine& engine);
+        MainComponent (AudioEngine& engine, DeckManager& deckManager);
         ~MainComponent() override;
 
         void paint (juce::Graphics&) override;
@@ -35,7 +37,11 @@ namespace docdj
 
         AudioEngine& engine;
         TopBar topBar;
-        PlaceholderPanel overview, deckA, mixer, deckB, library, bpmPanel, stemsPanel, effects, sampler;
+        PlaceholderPanel overview;
+        DeckComponent deckA;
+        PlaceholderPanel mixer;
+        DeckComponent deckB;
+        PlaceholderPanel library, bpmPanel, stemsPanel, effects, sampler;
         StatusBar statusBar;
         juce::TooltipWindow tooltipWindow { this, 600 };
 

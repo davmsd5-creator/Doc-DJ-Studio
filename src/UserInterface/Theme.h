@@ -19,6 +19,7 @@ namespace docdj::theme
     inline const juce::Colour deckB         { 0xffff3d7a };
     inline const juce::Colour accent        { 0xff2f8cff };
     inline const juce::Colour neutral       { 0xff9aa3b2 };
+    inline const juce::Colour error         { 0xffff6b57 };
 
     inline constexpr float cornerRadius = 8.0f;
     inline constexpr int   gap          = 6;

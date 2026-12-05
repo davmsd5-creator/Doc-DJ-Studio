@@ -32,12 +32,38 @@ Depuis l'étape 3 (le son est calculé hors ligne et vérifié échantillon par 
 - réglages audio enregistrés puis relus, emplacement du fichier ;
 - traductions françaises des textes de JUCE.
 
+Depuis l'étape 4 (decks) :
+
+- décodage à l'identique, échantillon par échantillon, de fichiers WAV 16 et 24 bits, WAV 32 bits
+  flottants, AIFF et FLAC, écrits par les tests, sur plusieurs blocs de décodage ;
+- MP3 de test (1 s de « la ») : durée, niveau de chaque canal, fréquence, ordre gauche/droite ;
+- fichier mono copié sur les deux canaux ;
+- erreurs : fichier introuvable, texte déguisé en MP3, extension inconnue, fichier sans son,
+  morceau trop long ;
+- annulation et avancement du décodage ;
+- decks : chargement en arrière-plan, échec avec message, nouveau chargement qui remplace l'ancien,
+  éjection pendant le chargement, fermeture pendant un chargement sans plantage.
+
 ## Test de bout en bout sous Linux (machine de développement)
 
 La sortie ALSA de l'application est envoyée dans un fichier, puis analysée : niveau, fréquence,
 silence avant et après, plus grand saut entre deux échantillons. Ce test vérifie toute la chaîne
 (fenêtre Settings, bouton, file de commandes, thread audio, pilote), mais pas CoreAudio ni WASAPI :
 le test à l'oreille sur Mac et sur PC reste nécessaire.
+
+## Test manuel de l'étape 4
+
+1. Sur le Deck A, cliquer **Charger…** et choisir un MP3 : le titre (nom du fichier), la durée,
+   « MP3 », la fréquence et « stéréo » s'affichent.
+2. Glisser un fichier WAV ou FLAC depuis le Finder sur le Deck B : le cadre s'éclaire pendant le
+   glisser, puis le morceau se charge.
+3. Charger un long morceau (un mix d'une heure, par exemple) : la barre d'avancement monte, la
+   fenêtre reste fluide, **Annuler** arrête le chargement. Au-delà d'environ 25 min à 44,1 kHz,
+   un message explique que le morceau est trop long pour l'instant.
+4. Charger un M4A (sur Mac) : il se charge.
+5. **Éjecter** vide le deck.
+6. Glisser un fichier qui n'est pas de la musique (un PDF) : le deck ne réagit pas.
+7. Fermer l'application pendant un chargement : elle se ferme tout de suite, sans erreur.
 
 ## Test manuel de l'étape 3
 

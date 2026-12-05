@@ -7,6 +7,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "AudioEngine/AudioEngine.h"
+#include "DeckManager/DeckManager.h"
 
 namespace docdj
 {
@@ -14,7 +15,7 @@ namespace docdj
     class MainWindow final : public juce::DocumentWindow
     {
     public:
-        MainWindow (const juce::String& name, AudioEngine& engine);
+        MainWindow (const juce::String& name, AudioEngine& engine, DeckManager& deckManager);
 
         void closeButtonPressed() override;
 

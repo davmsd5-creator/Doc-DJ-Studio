@@ -11,16 +11,14 @@
 
 namespace docdj
 {
-    MainComponent::MainComponent (AudioEngine& audioEngine)
+    MainComponent::MainComponent (AudioEngine& audioEngine, DeckManager& deckManager)
         : engine     (audioEngine),
           overview   ("WAVEFORMS", fr ("étape 11 : les waveforms des deux decks, l'une au-dessus de l'autre"),
                       theme::neutral),
-          deckA      ("DECK A", fr ("étapes 4 et 5 : chargement et lecture d'un morceau, jog, pitch, hot cues"),
-                      theme::deckA),
+          deckA      (deckManager.getDeck (0), deckManager, theme::deckA),
           mixer      ("MIXER", fr ("étapes 6 et 7 : gain, EQ, filtre, volumes, crossfader, casque"),
                       theme::neutral),
-          deckB      ("DECK B", fr ("étapes 4 et 5 : chargement et lecture d'un morceau, jog, pitch, hot cues"),
-                      theme::deckB),
+          deckB      (deckManager.getDeck (1), deckManager, theme::deckB),
           library    (fr ("BIBLIOTHÈQUE"), fr ("étape 12 : morceaux, recherche, playlists, historique"),
                       theme::neutral),
           bpmPanel   ("BPM MANUEL", fr ("étapes 8 et 9 : BPM du DJ précédent, TAP, Manual Master"),
@@ -37,8 +35,11 @@ namespace docdj
         topBar.onSettingsClicked = [this] { showAudioSettingsWindow(); };
         addAndMakeVisible (topBar);
 
-        for (auto* panel : { &overview, &deckA, &mixer, &deckB, &library, &bpmPanel, &stemsPanel, &effects, &sampler })
+        for (auto* panel : { &overview, &mixer, &library, &bpmPanel, &stemsPanel, &effects, &sampler })
             addAndMakeVisible (panel);
+
+        addAndMakeVisible (deckA);
+        addAndMakeVisible (deckB);
 
         addAndMakeVisible (statusBar);
 

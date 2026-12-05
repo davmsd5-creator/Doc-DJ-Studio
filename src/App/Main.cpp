@@ -9,6 +9,7 @@
 #include "App/MainWindow.h"
 #include "AudioEngine/AudioEngine.h"
 #include "Core/BuildInfo.h"
+#include "DeckManager/DeckManager.h"
 #include "Settings/AppSettings.h"
 #include "UserInterface/DocLookAndFeel.h"
 #include "UserInterface/FrenchTranslations.h"
@@ -39,7 +40,10 @@ namespace docdj
             audioEngine->initialise (savedAudioState.get());
             audioEngine->getDeviceManager().addChangeListener (this);
 
-            mainWindow = std::make_unique<MainWindow> (getApplicationName(), *audioEngine);
+            // Les decks et leur chargement en arrière-plan (étape 4).
+            deckManager = std::make_unique<DeckManager>();
+
+            mainWindow = std::make_unique<MainWindow> (getApplicationName(), *audioEngine, *deckManager);
         }
 
         void shutdown() override
@@ -47,9 +51,11 @@ namespace docdj
             if (auto* modalManager = juce::ModalComponentManager::getInstance())
                 modalManager->cancelAllModalComponents();
 
-            // Ordre de fermeture : l'interface (qui utilise le moteur), puis le moteur audio,
-            // puis les réglages, et enfin les traductions et l'apparence.
+            // Ordre de fermeture : l'interface (qui utilise les decks et le moteur), puis les decks
+            // (les chargements en cours sont annulés), le moteur audio, les réglages, et enfin
+            // les traductions et l'apparence.
             mainWindow = nullptr;
+            deckManager = nullptr;
 
             if (audioEngine != nullptr)
             {
@@ -100,6 +106,7 @@ namespace docdj
         std::unique_ptr<DocLookAndFeel> lookAndFeel;
         std::unique_ptr<AppSettings> settings;
         std::unique_ptr<AudioEngine> audioEngine;
+        std::unique_ptr<DeckManager> deckManager;
         std::unique_ptr<MainWindow> mainWindow;
     };
 }

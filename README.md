@@ -4,9 +4,9 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 
 [![Compilation](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml/badge.svg)](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml)
 
-> **État : étape 3 (en validation).** L'application ouvre la sortie audio et joue un son de test ; les decks
-> arrivent aux étapes 4 et 5 de la [feuille de route](docs/ROADMAP.md). Rien n'est simulé : chaque zone pas
-> encore développée affiche « À venir ».
+> **État : étape 4 (en validation).** L'application ouvre la sortie audio et charge un morceau sur chacun
+> des deux decks ; la lecture arrive à l'étape 5 de la [feuille de route](docs/ROADMAP.md). Rien n'est
+> simulé : chaque zone pas encore développée affiche « À venir ».
 
 ## Télécharger
 
@@ -29,6 +29,8 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 - **Sortie audio** (étape 3) : ouverte au lancement, choisie dans **Settings** (pilote, sortie, canaux,
   fréquence, tampon) et gardée d'un lancement à l'autre.
 - **Son de test** (étape 3) : un « la » à −18 dBFS pour vérifier que le son sort bien.
+- **Decks A et B** (étape 4) : chargement d'un morceau par bouton ou glisser-déposer, décodé en mémoire en
+  arrière-plan ; MP3, WAV, AIFF, FLAC, OGG, Opus (et M4A sur Mac). Pas encore de lecture.
 - **Barre d'état** : version, système, et l'état réel de la sortie audio (fréquence, tampon, latence,
   charge, décrochages).
 
@@ -62,7 +64,7 @@ L'application se trouve ensuite dans `build/<preset>/DocDJStudio_artefacts/Relea
 
 | Dossier | Contenu |
 | --- | --- |
-| `src/` | Un dossier par module : `App`, `Core`, `AudioEngine`, `Settings`, `UserInterface`… (voir [l'architecture](docs/ARCHITECTURE.md)) |
+| `src/` | Un dossier par module : `App`, `Core`, `AudioEngine`, `DeckManager`, `Settings`, `UserInterface`… (voir [l'architecture](docs/ARCHITECTURE.md)) |
 | `tests/` | Tests automatiques (Catch2), lancés à chaque compilation par GitHub Actions |
 | `docs/` | Architecture, feuille de route, règles temps réel, fiches de décision |
 | `cmake/` | Réglages de compilation et dépendances (versions figées) |

@@ -7,7 +7,7 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 1 | Création du projet JUCE / CMake | Fait (v0.1.0) |
 | 2 | Configuration Windows et macOS (compilation automatique) | Fait (v0.1.0) |
 | 3 | Premier moteur audio fonctionnel | Fait (v0.2.0) |
-| 4 | Création des deux decks | À venir |
+| 4 | Création des deux decks (chargement d'un morceau) | En validation (v0.3.0) |
 | 5 | Lecture de fichiers audio | À venir |
 | 6 | Mixer et routage audio | À venir |
 | 7 | Sortie Master et préécoute casque | À venir |
@@ -49,3 +49,14 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 - [x] GitHub Actions vert sur macOS et Windows (tests et test d'ouverture).
 - [x] Test de DOC ART sur son Mac : le DDJ-FLX10 est détecté et utilisé comme sortie, le son de test fonctionne.
 - [ ] Windows sur un vrai PC : à tester dès que possible.
+
+## Étape 4 : les deux decks (en validation)
+
+- [x] Charger un morceau sur le Deck A et le Deck B (bouton ou glisser-déposer).
+- [x] Décodage en arrière-plan avec avancement, Annuler, Éjecter.
+- [x] Infos du morceau : titre (nom du fichier), durée, format, fréquence, canaux.
+- [x] Messages clairs en cas d'erreur.
+- [x] 4 emplacements de decks prévus, 2 utilisés.
+- [x] Tests automatiques du décodage et des decks.
+- [ ] GitHub Actions vert sur macOS et Windows.
+- [ ] DOC ART charge ses propres morceaux (MP3, WAV, FLAC, M4A) sur son Mac, par le bouton et par glisser-déposer.

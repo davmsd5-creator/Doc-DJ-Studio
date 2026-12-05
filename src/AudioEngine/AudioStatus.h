@@ -6,6 +6,8 @@
 
 #include <juce_core/juce_core.h>
 
+#include "Core/Formatting.h"
+
 namespace docdj
 {
     /** Photo de l'état de la sortie audio, prise par l'interface. */
@@ -29,10 +31,4 @@ namespace docdj
 
     /** Détails pour la bulle d'aide de la barre d'état (plusieurs lignes). */
     juce::String describeAudioStatus (const AudioStatus& status);
-
-    /** 48000 → « 48 kHz », 44100 → « 44,1 kHz ». */
-    juce::String formatSampleRate (double sampleRate);
-
-    /** Durée en millisecondes avec une décimale et une virgule : « 10,7 ms ». */
-    juce::String formatMilliseconds (int samples, double sampleRate);
 }

@@ -5,17 +5,10 @@
 #include "AudioEngine/AudioStatus.h"
 #include "Core/Text.h"
 
-#include <cmath>
-
 namespace docdj
 {
     namespace
     {
-        juce::String withDecimalComma (double value, int decimals)
-        {
-            return juce::String (value, decimals).replaceCharacter ('.', ',');
-        }
-
         juce::String formatCpu (double cpuLoad)
         {
             const auto percent = juce::roundToInt (cpuLoad * 100.0);
@@ -26,25 +19,6 @@ namespace docdj
         {
             return juce::String (count) + (count > 1 ? fr (" décrochages") : fr (" décrochage"));
         }
-    }
-
-    juce::String formatSampleRate (double sampleRate)
-    {
-        const auto kiloHertz = sampleRate / 1000.0;
-        const auto rounded = std::round (kiloHertz);
-
-        if (std::abs (kiloHertz - rounded) < 0.001)
-            return juce::String ((int) rounded) + " kHz";
-
-        return withDecimalComma (kiloHertz, 1) + " kHz";
-    }
-
-    juce::String formatMilliseconds (int samples, double sampleRate)
-    {
-        if (sampleRate <= 0.0)
-            return "? ms";
-
-        return withDecimalComma (samples * 1000.0 / sampleRate, 1) + " ms";
     }
 
     juce::String formatAudioStatus (const AudioStatus& status)

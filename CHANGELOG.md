@@ -2,6 +2,37 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [0.3.0] - Étape 4 : les deux decks (en cours de validation)
+
+### Ajouté
+
+- Deck A et Deck B : chargement d'un morceau avec le bouton **Charger…** ou par glisser-déposer
+  depuis un dossier. Le bouton se souvient du dernier dossier ouvert pendant la session.
+- Le morceau est décodé en entier en mémoire, en arrière-plan (2 threads de priorité basse), avec une
+  barre d'avancement ; l'interface et le son restent fluides. **Annuler** arrête un chargement,
+  **Éjecter** retire le morceau.
+- Infos affichées : titre (nom du fichier, les tags arriveront avec la bibliothèque), durée, format,
+  fréquence, mono ou stéréo, bits pour les formats sans perte, dossier.
+- Formats : MP3, WAV, AIFF, FLAC, OGG et Opus sur macOS et Windows ; M4A/AAC/ALAC sur macOS seulement.
+- Messages clairs en cas de problème : fichier introuvable, format non reconnu ou fichier abîmé,
+  fichier sans son, morceau trop long (512 Mo de son décodé au plus, soit environ 25 min à 44,1 kHz),
+  mémoire insuffisante.
+- Architecture : 4 emplacements de decks (2 utilisés), module `DeckManager`.
+- Tests : décodage exact des fichiers WAV (16, 24 et 32 bits flottants), AIFF et FLAC, MP3 (durée,
+  niveau, note, ordre des canaux), mono copié sur les deux canaux, erreurs, annulation, avancement,
+  chargement en arrière-plan, remplacement, éjection et fermeture pendant un chargement.
+
+### Pas encore là
+
+- Pas de lecture : Play, Cue, jog et pitch arrivent à partir de l'étape 5.
+
+### Vérifié
+
+- Linux (machine de développement) : chargement réel de MP3 et FLAC par la fenêtre « Charger… »,
+  progression, erreur sur un faux MP3, fermeture de l'application en plein chargement (0,2 s,
+  sans fuite de mémoire dans la version Debug).
+- macOS et Windows : à vérifier par DOC ART.
+
 ## [0.2.0] - 2026-12-05 - Étape 3 : premier moteur audio
 
 ### Ajouté

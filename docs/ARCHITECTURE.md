@@ -59,7 +59,7 @@ En parallèle : préécoute (PFL) de chaque voie → Casque (mélange cue/master
 | Settings | Réglages enregistrés | `src/Settings` |
 | App | Démarrage, fenêtre principale | `src/App` |
 
-À l'étape 3, `App`, `Core`, `AudioEngine`, `Settings` et `UserInterface` existent. Les autres dossiers sont
+À l'étape 4, `App`, `Core`, `AudioEngine`, `DeckManager`, `Settings` et `UserInterface` existent. Les autres dossiers sont
 créés à l'étape qui les concerne ([ROADMAP.md](ROADMAP.md)).
 
 Dans `AudioEngine` (étape 3) :
@@ -72,6 +72,15 @@ Dans `AudioEngine` (étape 3) :
 
 Dans `Core` : `SpscQueue` (file sans verrou, un écrivain et un lecteur) et `AudioCommand` (les commandes
 de l'interface vers le thread audio).
+
+Dans `DeckManager` (étape 4) :
+
+- `TrackDecoder` décode un fichier en entier en mémoire (stéréo, nombres à virgule) et donne ses infos ;
+- `TrackLoadingService` fait ce décodage sur 2 threads de priorité basse, avec annulation, et rend
+  le résultat au thread de l'interface ;
+- `Deck` garde l'état d'un deck (vide, chargement, chargé, échec) et son morceau, qui ne change plus
+  une fois chargé (le thread audio pourra le lire sans verrou à l'étape 5) ;
+- `DeckManager` crée les 4 emplacements de decks (2 utilisés).
 
 Règles de dépendance :
 

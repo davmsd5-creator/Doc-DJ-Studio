@@ -13,7 +13,13 @@ target_sources(DocDJTests PRIVATE
     unit/CoreTests.cpp
     unit/LayoutTests.cpp
     unit/AudioTests.cpp
-    unit/SettingsTests.cpp)
+    unit/SettingsTests.cpp
+    unit/DecoderTests.cpp
+    unit/DeckTests.cpp)
+
+# Fichiers audio de test (petits, generes pour l'occasion : voir data/README.md).
+target_compile_definitions(DocDJTests PRIVATE
+    DOCDJ_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 target_link_libraries(DocDJTests PRIVATE
     DocDJShared
