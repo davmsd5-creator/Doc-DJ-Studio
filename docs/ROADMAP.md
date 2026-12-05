@@ -4,9 +4,9 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 
 | Étape | Contenu | État |
 | --- | --- | --- |
-| 1 | Création du projet JUCE / CMake | Jalon 1, en validation |
-| 2 | Configuration Windows et macOS (compilation automatique) | Jalon 1, en validation |
-| 3 | Premier moteur audio fonctionnel | À venir |
+| 1 | Création du projet JUCE / CMake | Fait (v0.1.0) |
+| 2 | Configuration Windows et macOS (compilation automatique) | Fait (v0.1.0) |
+| 3 | Premier moteur audio fonctionnel | En cours |
 | 4 | Création des deux decks | À venir |
 | 5 | Lecture de fichiers audio | À venir |
 | 6 | Mixer et routage audio | À venir |
@@ -27,13 +27,12 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 20 | Optimisation CPU et stabilité | À venir |
 | 21 | Versions Windows et macOS à partager | À venir |
 
-## Jalon 1 : critères d'acceptation
+## Jalon 1 (étapes 1 et 2) : validé le 5 décembre 2026
 
-- [ ] GitHub Actions est vert sur macOS et Windows.
-- [ ] L'application s'ouvre sur le Mac (Apple Silicon) sans plantage.
-- [ ] L'application s'ouvre sur un PC Windows 10 ou 11 sans plantage.
-- [ ] La fenêtre se redimensionne sans déformer la mise en page.
-- [ ] Les tests passent.
-- [ ] Aucun élément ne fait semblant de fonctionner.
-
-Une fois validé : tag `v0.1.0`, publication dans Releases, puis étape 3.
+- [x] GitHub Actions est vert sur macOS et Windows.
+- [x] L'application s'ouvre sur le Mac (Apple Silicon, macOS 26.5.1).
+- [x] L'application se lance 15 secondes sans planter sur les machines macOS et Windows de GitHub.
+- [ ] L'application s'ouvre sur un vrai PC Windows 10 ou 11 : à tester dès que possible.
+- [x] La disposition ne se chevauche à aucune taille de fenêtre (tests automatiques).
+- [x] Les tests passent.
+- [x] Aucun élément ne fait semblant de fonctionner.

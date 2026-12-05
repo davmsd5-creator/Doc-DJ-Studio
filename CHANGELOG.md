@@ -2,7 +2,7 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
-## [0.1.0] - Jalon 1 (en cours de validation)
+## [0.1.0] - 2026-12-05 - Jalon 1
 
 ### Ajouté
 
@@ -14,4 +14,11 @@ Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 - Barre d'état : version, système, processeur, état de l'audio.
 - Fenêtre « À propos » : version, licence AGPLv3, lien vers le code source, version de JUCE.
 - Tests automatiques (Catch2) : constantes, version, textes accentués, disposition de l'écran.
+- Test d'ouverture automatique : à chaque compilation, l'application est lancée 15 secondes sur les machines
+  macOS et Windows de GitHub, et doit tenir sans planter.
 - Documentation : architecture, feuille de route, règles temps réel, fiches de décision.
+
+### Vérifié
+
+- macOS 26.5.1, Apple Silicon : l'application s'ouvre (test de DOC ART).
+- Windows : compilation, tests et test d'ouverture sur la machine Windows de GitHub. Pas encore testé sur un vrai PC.

@@ -9,7 +9,8 @@ namespace docdj::system
 {
     juce::String operatingSystemName()
     {
-        return juce::SystemStats::getOperatingSystemName();
+        // JUCE écrit « Mac OSX 26.5.1 » : on affiche le nom actuel du système, « macOS ».
+        return juce::SystemStats::getOperatingSystemName().replace ("Mac OSX", "macOS");
     }
 
     juce::String processorArchitecture()

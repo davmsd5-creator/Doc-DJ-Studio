@@ -38,6 +38,18 @@ jobs:
       - name: Lancer les tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: Lancer l'application (test d'ouverture)
+        run: |
+          "build/DocDJStudio_artefacts/Release/DOC DJ STUDIO.app/Contents/MacOS/DOC DJ STUDIO" &
+          PID=$!
+          sleep 15
+          if ! kill -0 "$PID" 2>/dev/null; then
+            echo "::error::L'application s'est fermee avant 15 secondes."
+            exit 1
+          fi
+          echo "Application lancee depuis 15 secondes, sans plantage."
+          kill "$PID"
+
       - name: Preparer l'application
         run: |
           APP="build/DocDJStudio_artefacts/Release/DOC DJ STUDIO.app"
@@ -70,6 +82,38 @@ jobs:
       - name: Lancer les tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: Lancer l'application (test d'ouverture)
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "build/DocDJStudio_artefacts/Release/DOC DJ STUDIO.exe"
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) {
+            Write-Error "L'application s'est fermee avant 15 secondes (code $($p.ExitCode))."
+            exit 1
+          }
+          $p.Refresh()
+          Write-Host "Application lancee depuis 15 secondes, sans plantage. Fenetre : '$($p.MainWindowTitle)'"
+          try {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save((Join-Path $PWD "capture-windows.png"))
+            Write-Host "Capture d'ecran : $($b.Width) x $($b.Height)"
+          } catch {
+            Write-Host "Capture d'ecran impossible sur cette machine : $_"
+          }
+          Stop-Process -Id $p.Id -Force
+
+      - name: Publier la capture d'ecran Windows
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: capture-windows
+          path: capture-windows.png
+          if-no-files-found: ignore
+
       - name: Preparer l'application
         shell: pwsh
         run: Compress-Archive -Path "build/DocDJStudio_artefacts/Release/DOC DJ STUDIO.exe" -DestinationPath "DOC-DJ-STUDIO-Windows.zip"
@@ -98,5 +142,6 @@ jobs:
       - name: Creer la version sur GitHub
         uses: softprops/action-gh-release@v3
         with:
+          name: DOC DJ STUDIO ${{ github.ref_name }}
           files: dist/*.zip
           generate_release_notes: true
