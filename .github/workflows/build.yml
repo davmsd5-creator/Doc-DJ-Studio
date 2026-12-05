@@ -1,0 +1,102 @@
+# DOC DJ STUDIO - compilation automatique macOS et Windows
+#
+# A chaque envoi sur main : compilation, tests, puis les applications sont
+# telechargeables dans l'onglet Actions (section "Artifacts").
+# A chaque tag v* (par exemple v0.1.0) : une version est publiee dans Releases.
+
+name: Compilation
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS (Apple Silicon + Intel)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v7
+
+      - name: Configurer (CMake + Xcode)
+        run: cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Compiler (Release)
+        run: cmake --build build --config Release --parallel
+
+      - name: Lancer les tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Preparer l'application
+        run: |
+          APP="build/DocDJStudio_artefacts/Release/DOC DJ STUDIO.app"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          lipo -info "$APP/Contents/MacOS/DOC DJ STUDIO"
+          ditto -c -k --keepParent "$APP" "DOC-DJ-STUDIO-macOS.zip"
+
+      - name: Publier l'application macOS
+        uses: actions/upload-artifact@v7
+        with:
+          name: DOC-DJ-STUDIO-macOS
+          path: DOC-DJ-STUDIO-macOS.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows (64 bits)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v7
+
+      - name: Configurer (CMake + Visual Studio)
+        run: cmake -S . -B build -A x64
+
+      - name: Compiler (Release)
+        run: cmake --build build --config Release --parallel
+
+      - name: Lancer les tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Preparer l'application
+        shell: pwsh
+        run: Compress-Archive -Path "build/DocDJStudio_artefacts/Release/DOC DJ STUDIO.exe" -DestinationPath "DOC-DJ-STUDIO-Windows.zip"
+
+      - name: Publier l'application Windows
+        uses: actions/upload-artifact@v7
+        with:
+          name: DOC-DJ-STUDIO-Windows
+          path: DOC-DJ-STUDIO-Windows.zip
+          if-no-files-found: error
+
+  release:
+    name: Publier la version
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ macos, windows ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Recuperer les applications
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Creer la version sur GitHub
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

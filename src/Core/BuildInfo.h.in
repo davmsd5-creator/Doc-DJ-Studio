@@ -1,0 +1,17 @@
+// DOC DJ STUDIO, logiciel DJ personnel
+// Copyright (C) 2026 DOC ART
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Fichier genere par CMake a partir de src/Core/BuildInfo.h.in : ne pas modifier a la main.
+
+#pragma once
+
+namespace docdj::build
+{
+    inline constexpr const char* productName = "@DOCDJ_PRODUCT_NAME@";
+    inline constexpr const char* companyName = "@DOCDJ_COMPANY_NAME@";
+    inline constexpr const char* version     = "@PROJECT_VERSION@";
+    inline constexpr const char* milestone   = "@DOCDJ_MILESTONE@";
+    inline constexpr const char* sourceUrl   = "@PROJECT_HOMEPAGE_URL@";
+    inline constexpr const char* juceVersion = "@DOCDJ_JUCE_VERSION@";
+}

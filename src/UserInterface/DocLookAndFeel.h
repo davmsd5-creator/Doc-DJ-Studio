@@ -1,0 +1,20 @@
+// DOC DJ STUDIO, logiciel DJ personnel
+// Copyright (C) 2026 DOC ART
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#pragma once
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+namespace docdj
+{
+    /** Apparence sombre de DOC DJ STUDIO, utilisée par toutes les fenêtres. */
+    class DocLookAndFeel final : public juce::LookAndFeel_V4
+    {
+    public:
+        DocLookAndFeel();
+
+    private:
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DocLookAndFeel)
+    };
+}

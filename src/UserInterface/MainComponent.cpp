@@ -1,0 +1,79 @@
+// DOC DJ STUDIO, logiciel DJ personnel
+// Copyright (C) 2026 DOC ART
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "UserInterface/MainComponent.h"
+#include "UserInterface/AboutComponent.h"
+#include "UserInterface/MainLayout.h"
+#include "UserInterface/Theme.h"
+#include "Core/Constants.h"
+#include "Core/Text.h"
+
+namespace docdj
+{
+    MainComponent::MainComponent()
+        : overview   ("WAVEFORMS", fr ("étape 11 : les waveforms des deux decks, l'une au-dessus de l'autre"),
+                      theme::neutral),
+          deckA      ("DECK A", fr ("étapes 4 et 5 : chargement et lecture d'un morceau, jog, pitch, hot cues"),
+                      theme::deckA),
+          mixer      ("MIXER", fr ("étapes 6 et 7 : gain, EQ, filtre, volumes, crossfader, casque"),
+                      theme::neutral),
+          deckB      ("DECK B", fr ("étapes 4 et 5 : chargement et lecture d'un morceau, jog, pitch, hot cues"),
+                      theme::deckB),
+          library    (fr ("BIBLIOTHÈQUE"), fr ("étape 12 : morceaux, recherche, playlists, historique"),
+                      theme::neutral),
+          bpmPanel   ("BPM MANUEL", fr ("étapes 8 et 9 : BPM du DJ précédent, TAP, Manual Master"),
+                      theme::accent),
+          stemsPanel ("STEMS MIXER", fr ("étapes 14 à 16 : Vocals, Drums, Bass, Melody"),
+                      theme::neutral),
+          effects    ("EFFETS", fr ("étape 17 : Echo, Reverb, Flanger, Phaser, Filter, Delay"),
+                      theme::neutral),
+          sampler    ("SAMPLER", fr ("étape 17 bis"),
+                      theme::neutral)
+    {
+        topBar.onAboutClicked = [this] { showAboutWindow(); };
+        addAndMakeVisible (topBar);
+
+        for (auto* panel : { &overview, &deckA, &mixer, &deckB, &library, &bpmPanel, &stemsPanel, &effects, &sampler })
+            addAndMakeVisible (panel);
+
+        addAndMakeVisible (statusBar);
+
+        setSize (kDefaultWindowWidth, kDefaultWindowHeight);
+    }
+
+    void MainComponent::paint (juce::Graphics& g)
+    {
+        g.fillAll (theme::background);
+    }
+
+    void MainComponent::resized()
+    {
+        const auto z = computeMainLayout (getLocalBounds());
+
+        topBar.setBounds (z.topBar);
+        overview.setBounds (z.overview);
+        deckA.setBounds (z.deckA);
+        mixer.setBounds (z.mixer);
+        deckB.setBounds (z.deckB);
+        library.setBounds (z.library);
+        bpmPanel.setBounds (z.bpmPanel);
+        stemsPanel.setBounds (z.stemsPanel);
+        effects.setBounds (z.effects);
+        sampler.setBounds (z.sampler);
+        statusBar.setBounds (z.statusBar);
+    }
+
+    void MainComponent::showAboutWindow()
+    {
+        juce::DialogWindow::LaunchOptions options;
+        options.content.setOwned (new AboutComponent());
+        options.dialogTitle = fr ("À propos de DOC DJ STUDIO");
+        options.dialogBackgroundColour = theme::background;
+        options.componentToCentreAround = this;
+        options.escapeKeyTriggersCloseButton = true;
+        options.useNativeTitleBar = true;
+        options.resizable = false;
+        options.launchAsync();
+    }
+}

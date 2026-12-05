@@ -1,0 +1,121 @@
+# Architecture de DOC DJ STUDIO
+
+Résumé technique de référence. Le dossier d'architecture complet (analyse, risques, sources) a été validé
+le 5 décembre 2026 ; ce fichier en garde les décisions qui guident le code.
+
+## Principes
+
+- Un seul code **C++20** pour Windows et macOS, avec **JUCE 9**, **CMake** et **SQLite**.
+- Le **thread audio ne fait que calculer le son**. Disque, analyse, IA et base de données tournent sur d'autres
+  threads et communiquent sans verrou (voir [REALTIME_RULES.md](REALTIME_RULES.md)).
+- Le moteur est dimensionné pour **4 decks** dès le départ (`kMaxDecks = 4`), avec **2 decks** actifs au début.
+- Développement par jalons courts : chaque étape est compilée, testée et validée avant la suivante.
+- Aucune simulation visuelle : une commande affichée doit vraiment marcher.
+
+## Threads
+
+| Thread | Rôle | Règle |
+| --- | --- | --- |
+| Audio (temps réel) | Calcule le son par blocs de 128 à 512 échantillons | Jamais d'allocation, de disque, de verrou bloquant, d'IA ni de journal |
+| Interface | Dessin à 60 images/s, clics, clavier | Jamais de calcul lourd |
+| Chargement | Décode les fichiers audio en mémoire | Prépare tout avant de passer le morceau au deck |
+| Analyse | BPM, grille, tonalité, sonie, waveform | Priorité basse |
+| Stems | Séparation IA | Priorité basse, un morceau à la fois |
+| Base de données | Écritures SQLite | Écritures groupées |
+| MIDI | Reçoit le contrôleur et le traduit en commandes | Jamais de calcul lourd |
+
+- Interface et MIDI vers audio : file de commandes sans verrou, et valeurs atomiques lissées pour les faders.
+- Audio vers interface : instantané atomique (position, BPM, niveaux) lu 60 fois par seconde.
+- Changement de morceau : le morceau est préparé hors du thread audio, puis le deck bascule d'un coup ;
+  l'ancien morceau est libéré hors du thread audio.
+- Précision : son en virgule flottante 32 bits ; position de lecture et horloge en 64 bits.
+
+## Chaîne audio
+
+Deck (lecture, tempo, Key Lock) → Stems (4 niveaux) → Effets → Voie du mixer (gain, EQ 3 bandes, filtre, fader)
+→ Crossfader → Master (limiteur) → AudioRouting → sortie Master.
+En parallèle : préécoute (PFL) de chaque voie → Casque (mélange cue/master) → AudioRouting → sortie Casque.
+
+## Modules
+
+| Module | Rôle | Dossier |
+| --- | --- | --- |
+| Core | Types communs, constantes, files sans verrou, commandes | `src/Core` |
+| AudioEngine | Callback audio, ordre de traitement, réception des commandes | `src/AudioEngine` |
+| DeckEngine | Lecture, cue, loops, hot cues, jog, tempo, Key Lock | `src/DeckEngine` |
+| DeckManager | Decks actifs, chargement en arrière-plan | `src/DeckManager` |
+| MixerEngine | Gain, EQ, filtre, faders, crossfader, master, limiteur, vumètres | `src/MixerEngine` |
+| AudioRouting | Bus Master et Casque vers les sorties de la carte son | `src/AudioRouting` |
+| HeadphoneCue | Préécoute, mélange cue/master, Split Cue | `src/HeadphoneCue` |
+| BPMEngine | Calculs BPM et pitch, plage, TAP, ×2 / ×½ | `src/BPMEngine` |
+| MasterClock | Horloge de référence (4 sources) et synchronisation | `src/MasterClock` |
+| BeatgridEngine | Grille des temps, quantize, phase | `src/BeatgridEngine` |
+| StemsEngine | Séparation en arrière-plan, cache, mixage des 4 stems | `src/StemsEngine` |
+| EffectsEngine | Unités d'effets, paramètres calés sur le BPM | `src/EffectsEngine` |
+| MusicLibrary | SQLite, import, recherche, playlists, historique | `src/MusicLibrary` |
+| TrackAnalyzer | BPM, grille, tonalité, sonie, waveform | `src/TrackAnalyzer` |
+| MIDIManager | Périphériques, MIDI Learn, mappings, retours LED | `src/MIDIManager` |
+| UserInterface | Écrans, panneaux, thème DOC | `src/UserInterface` |
+| Settings | Réglages enregistrés | `src/Settings` |
+| App | Démarrage, fenêtre principale | `src/App` |
+
+Au Jalon 1, seuls `App`, `Core` et `UserInterface` existent. Les autres dossiers sont créés à l'étape qui
+les concerne ([ROADMAP.md](ROADMAP.md)).
+
+Règles de dépendance :
+
+- `Core` ne dépend que de `juce_core`.
+- Les modules du moteur ignorent l'interface : ils se testent sans écran ni carte son.
+- L'interface ne touche jamais le thread audio : elle passe par une façade qui envoie des commandes.
+- Chaque module a ses tests.
+
+## Manual BPM / External Master Clock
+
+Le BPM saisi devient une horloge de référence comme les autres : **Internal**, **Deck A**, **Deck B**,
+**Manual External**.
+
+| BPM | Définition |
+| --- | --- |
+| Native Track BPM | BPM d'origine du morceau |
+| Current Deck BPM | Native × (1 + pitch / 100) |
+| External Master BPM | BPM du DJ précédent, saisi ou tapé |
+| Target BPM | Tempo visé par un deck synchronisé |
+
+```
+Pitch Ratio = Target BPM ÷ Native BPM
+Pitch (%)   = (Pitch Ratio − 1) × 100
+Décalage de tonalité sans Key Lock (demi-tons) = 12 × log2(Pitch Ratio)
+```
+
+Exemple : Native 100,00 et Target 98,00 → ratio 0,98 → pitch −2,00 %.
+Hors de la plage (±8 % par défaut), le deck ne bouge pas : un avertissement propose d'élargir la plage
+ou d'utiliser ×2 / ×½.
+
+Le BPM saisi donne le **tempo, jamais la phase** : le logiciel n'entend pas le DJ précédent. La phase se cale
+à l'oreille avec le flash des temps, le TAP et le nudge. Une erreur de x BPM décale la phase de x temps par
+minute, d'où l'ajustement fin à 0,01 BPM.
+
+## Stems
+
+- Séparation **hors du temps réel** (Demucs v4 via ONNX Runtime, interface `ISeparator` remplaçable).
+- Cache disque : Vocals, Drums et Bass en FLAC ; Melody = original − (Vocals + Drums + Bass).
+- Un seul état par deck (niveau, Mute, Solo) partagé par les pads, les sliders et le MIDI.
+- Le morceau joue normalement tant que les stems ne sont pas prêts.
+
+## Interface
+
+- Thème DOC original : fond très sombre, Deck A bleu, Deck B rose-rouge.
+- Disposition de la maquette de référence : onglets en haut, decks de chaque côté, mixer au centre,
+  bibliothèque en bas, panneaux BPM manuel et Stems Mixer à droite, effets et sampler en bas.
+- Jog : fonctionnement et lisibilité inspirés de Serato, dessin original (anneau de progression, alerte de fin,
+  repère qui tourne à 33⅓ tours/min, hot cues sur l'anneau).
+- La disposition est calculée par une fonction pure (`computeMainLayout`) vérifiée par les tests.
+
+## Plateformes
+
+| | macOS | Windows |
+| --- | --- | --- |
+| Version minimale | macOS 12 | Windows 10 (1607) |
+| Processeurs | Apple Silicon + Intel (binaire universel) | 64 bits |
+| Pilotes audio | CoreAudio | WASAPI, ASIO en option |
+| Compilation | Xcode | Visual Studio 2022 ou plus |

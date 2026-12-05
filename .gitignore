@@ -1,0 +1,17 @@
+# Dossiers de compilation
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+
+# Fichiers d'IDE et du systeme
+.DS_Store
+.vs/
+.vscode/
+.idea/
+*.user
+*.xcuserstate
+xcuserdata/
+
+# Archives generees par la CI
+*.zip
