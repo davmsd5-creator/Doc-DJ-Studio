@@ -6,13 +6,23 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "AudioEngine/AudioEngine.h"
+
 namespace docdj
 {
-    /** Barre d'état en bas de la fenêtre : version, système, état de l'audio. */
-    class StatusBar final : public juce::Component
+    /** Barre d'état en bas de la fenêtre.
+
+        À gauche : version, système et processeur. À droite : l'état réel de la
+        sortie audio (périphérique, fréquence, tampon, latence, charge, décrochages),
+        mis à jour deux fois par seconde. La bulle d'aide donne le détail.
+    */
+    class StatusBar final : public juce::Component,
+                            public juce::SettableTooltipClient,
+                            private juce::Timer
     {
     public:
-        StatusBar();
+        explicit StatusBar (AudioEngine& engine);
+        ~StatusBar() override;
 
         void paint (juce::Graphics&) override;
 
@@ -21,7 +31,12 @@ namespace docdj
         const juce::String& getAudioText() const noexcept   { return audioText; }
 
     private:
+        void timerCallback() override;
+        void updateAudioStatus();
+
+        AudioEngine& engine;
         juce::String versionText, systemText, audioText;
+        bool audioIsHealthy = false;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (StatusBar)
     };

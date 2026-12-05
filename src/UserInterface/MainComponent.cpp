@@ -11,8 +11,9 @@
 
 namespace docdj
 {
-    MainComponent::MainComponent()
-        : overview   ("WAVEFORMS", fr ("étape 11 : les waveforms des deux decks, l'une au-dessus de l'autre"),
+    MainComponent::MainComponent (AudioEngine& audioEngine)
+        : engine     (audioEngine),
+          overview   ("WAVEFORMS", fr ("étape 11 : les waveforms des deux decks, l'une au-dessus de l'autre"),
                       theme::neutral),
           deckA      ("DECK A", fr ("étapes 4 et 5 : chargement et lecture d'un morceau, jog, pitch, hot cues"),
                       theme::deckA),
@@ -29,9 +30,11 @@ namespace docdj
           effects    ("EFFETS", fr ("étape 17 : Echo, Reverb, Flanger, Phaser, Filter, Delay"),
                       theme::neutral),
           sampler    ("SAMPLER", fr ("étape 17 bis"),
-                      theme::neutral)
+                      theme::neutral),
+          statusBar  (audioEngine)
     {
         topBar.onAboutClicked = [this] { showAboutWindow(); };
+        topBar.onSettingsClicked = [this] { showAudioSettingsWindow(); };
         addAndMakeVisible (topBar);
 
         for (auto* panel : { &overview, &deckA, &mixer, &deckB, &library, &bpmPanel, &stemsPanel, &effects, &sampler })
@@ -40,6 +43,12 @@ namespace docdj
         addAndMakeVisible (statusBar);
 
         setSize (kDefaultWindowWidth, kDefaultWindowHeight);
+    }
+
+    MainComponent::~MainComponent()
+    {
+        // La fenêtre des réglages se sert du moteur audio : on la ferme d'abord.
+        audioSettingsWindow = nullptr;
     }
 
     void MainComponent::paint (juce::Graphics& g)
@@ -75,5 +84,37 @@ namespace docdj
         options.useNativeTitleBar = true;
         options.resizable = false;
         options.launchAsync();
+    }
+
+    void MainComponent::showAudioSettingsWindow()
+    {
+        // Une fenêtre cachée est en train de se fermer : on en ouvre une neuve.
+        if (audioSettingsWindow != nullptr && ! audioSettingsWindow->isVisible())
+            audioSettingsWindow = nullptr;
+
+        if (audioSettingsWindow == nullptr)
+        {
+            audioSettingsWindow = std::make_unique<AudioSettingsWindow> (engine, *this, [this] { closeAudioSettingsWindow(); });
+            ++audioSettingsWindowNumber;
+        }
+
+        audioSettingsWindow->toFront (true);
+    }
+
+    void MainComponent::closeAudioSettingsWindow()
+    {
+        if (audioSettingsWindow == nullptr)
+            return;
+
+        audioSettingsWindow->setVisible (false);
+
+        // La fenêtre n'est pas détruite pendant qu'elle traite son propre clic :
+        // on attend le tour suivant de la boucle de messages.
+        juce::MessageManager::callAsync ([safeThis = juce::Component::SafePointer<MainComponent> (this),
+                                          number = audioSettingsWindowNumber]
+        {
+            if (safeThis != nullptr && safeThis->audioSettingsWindowNumber == number)
+                safeThis->audioSettingsWindow = nullptr;
+        });
     }
 }

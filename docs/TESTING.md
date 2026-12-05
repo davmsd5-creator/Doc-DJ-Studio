@@ -9,13 +9,57 @@ ctest --preset macos      # sur Mac
 ctest --preset windows    # sur PC
 ```
 
-Contenu au Jalon 1 :
+Depuis le Jalon 1 :
 
 - constantes du moteur (4 decks maximum, 2 actifs au départ) ;
 - informations de version et de système ;
 - textes accentués (UTF-8) ;
 - disposition de l'écran : aucune zone vide, aucun chevauchement, toute la fenêtre utilisée,
   pour cinq tailles de fenêtre de 1093 x 614 à 2560 x 1440.
+
+Depuis l'étape 3 (le son est calculé hors ligne et vérifié échantillon par échantillon) :
+
+- file de commandes sans verrou : ordre gardé, refus propre quand elle est pleine, 200 000 commandes
+  entre un écrivain et un lecteur qui tournent en même temps ;
+- son de test à 44,1, 48 et 96 kHz : départ à zéro, niveau −18 dBFS, fréquence 440 Hz, silence exact
+  après l'arrêt, aucun saut plus grand qu'une sinusoïde normale (pas de clic) ;
+- même son quelle que soit la taille des blocs (de 1 à 12 000 échantillons) ;
+- rendu audio : sorties remises à zéro, son de test sur les canaux Master seulement, reprise avec fondu
+  après un redémarrage de la sortie, canal absent toléré ;
+- **aucune allocation mémoire** pendant 2 000 blocs de rendu (le programme de tests compte chaque
+  allocation ; on a vérifié qu'il voit bien une allocation ajoutée exprès) ;
+- textes de la barre d'état (kHz, ms avec virgule, pluriels) ;
+- réglages audio enregistrés puis relus, emplacement du fichier ;
+- traductions françaises des textes de JUCE.
+
+## Test de bout en bout sous Linux (machine de développement)
+
+La sortie ALSA de l'application est envoyée dans un fichier, puis analysée : niveau, fréquence,
+silence avant et après, plus grand saut entre deux échantillons. Ce test vérifie toute la chaîne
+(fenêtre Settings, bouton, file de commandes, thread audio, pilote), mais pas CoreAudio ni WASAPI :
+le test à l'oreille sur Mac et sur PC reste nécessaire.
+
+## Test manuel de l'étape 3
+
+À faire sur macOS (puis sur Windows dès que possible), avec l'application téléchargée depuis GitHub.
+
+1. Au lancement, la barre du bas affiche à droite la sortie audio réelle (par exemple
+   « Audio : Haut-parleurs MacBook Pro · 48 kHz · 512 éch. · … ») et un point bleu.
+2. Le survol de ce texte affiche le détail : pilote, tampon en ms, latence, charge, décrochages.
+3. **Settings** ouvre la fenêtre « Réglages audio ». Les libellés sont en français.
+4. Baisser le volume, puis cliquer **Son de test** : un « la » continu et doux se fait entendre,
+   sans clic au départ. Le bouton devient bleu (« Arrêter le son ») et la barre du bas indique
+   « son de test en cours ».
+5. **Arrêter le son** : le son s'arrête sans clic.
+6. Relancer le son, puis fermer la fenêtre (bouton **Fermer**, croix ou touche Échap) : le son s'arrête.
+   Pendant le son, changer la fréquence ou le tampon : le son s'arrête aussi, net (la sortie redémarre).
+   Relancer le son puis quitter l'application : le son s'arrête avec un fondu, sans clic.
+7. Changer le tampon (par exemple 256), fermer l'application, la rouvrir : la barre du bas affiche
+   toujours 256.
+8. Si le DDJ-FLX10 est branché : le choisir dans **Sortie**, lancer le son de test, il sort par
+   la sortie Master du contrôleur.
+9. Débrancher la sortie choisie pendant le son de test : l'application ne plante pas, le son de test
+   s'arrête, et la barre du bas affiche la sortie de secours choisie par le système (ou « aucune sortie »).
 
 ## Test manuel du Jalon 1
 

@@ -10,8 +10,9 @@ namespace docdj
 {
     /** Barre du haut : logo, onglets, horloge et bouton « À propos ».
 
-        Seul l'onglet « Decks » (l'écran actuel) est actif. Les autres onglets
-        sont grisés et leur bulle d'aide indique l'étape où ils arriveront.
+        « Decks » est l'écran actuel. « Settings » ouvre les réglages audio.
+        Les autres onglets sont grisés et leur bulle d'aide indique l'étape où
+        ils arriveront.
     */
     class TopBar final : public juce::Component,
                          private juce::Timer
@@ -22,6 +23,9 @@ namespace docdj
 
         /** Appelé quand on clique sur « À propos ». */
         std::function<void()> onAboutClicked;
+
+        /** Appelé quand on clique sur « Settings ». */
+        std::function<void()> onSettingsClicked;
 
         void paint (juce::Graphics&) override;
         void resized() override;
@@ -34,6 +38,7 @@ namespace docdj
         void updateClock();
 
         juce::OwnedArray<juce::Label> tabs;
+        juce::TextButton settingsButton;
         juce::Label clock;
         juce::TextButton aboutButton;
         juce::Rectangle<int> logoArea;

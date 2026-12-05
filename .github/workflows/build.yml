@@ -1,6 +1,7 @@
 # DOC DJ STUDIO - compilation automatique macOS et Windows
 #
-# A chaque envoi sur main : compilation, tests, puis les applications sont
+# A chaque envoi sur main ou sur une branche d'etape (etape-3-moteur-audio...) :
+# compilation, tests, test d'ouverture, puis les applications sont
 # telechargeables dans l'onglet Actions (section "Artifacts").
 # A chaque tag v* (par exemple v0.1.0) : une version est publiee dans Releases.
 
@@ -8,7 +9,7 @@ name: Compilation
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'etape-*' ]
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:

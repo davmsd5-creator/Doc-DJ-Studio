@@ -22,6 +22,9 @@ Ces règles s'appliquent à tout code appelé depuis le callback audio, à parti
 
 ## Vérifications
 
-- Un compteur de décrochages audio est affiché à l'écran.
-- En mode Debug, un détecteur signale toute allocation mémoire dans le thread audio.
-- Test d'endurance avant chaque version : 1 h avec 2 decks, effets et stems, zéro décrochage à 256 échantillons.
+- Le nombre de décrochages audio est affiché dans la barre d'état, quand le pilote le fournit (étape 3).
+- Les tests automatiques comptent les allocations mémoire pendant le rendu audio : il doit y en avoir
+  zéro (étape 3). À étendre à chaque nouvelle source de son (decks, effets, stems).
+- À venir : un détecteur d'allocation dans l'application elle-même en mode Debug (étape 20).
+- Test d'endurance avant chaque version, dès qu'il y aura des decks : 1 h avec 2 decks, effets et stems,
+  zéro décrochage à 256 échantillons.

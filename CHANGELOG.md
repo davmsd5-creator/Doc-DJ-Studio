@@ -2,6 +2,36 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [0.2.0] - Étape 3 : premier moteur audio (en cours de validation)
+
+### Ajouté
+
+- Moteur audio : au lancement, l'application ouvre la sortie audio (celle choisie la dernière fois si elle
+  est branchée, sinon celle du système) et y joue du silence. Aucune entrée audio, donc aucune demande
+  d'accès au micro.
+- Onglet **Settings** : fenêtre « Réglages audio » pour choisir le pilote, la sortie (carte son, contrôleur),
+  les canaux, la fréquence et le tampon. Les libellés de JUCE sont traduits en français.
+- Bouton **Son de test** : un « la » (440 Hz) à −18 dBFS sur la sortie Master, avec un fondu de 10 ms au
+  départ et à l'arrêt (pas de clic), y compris quand on ferme la fenêtre ou l'application.
+  Il s'arrête aussi dès que la sortie redémarre (autre sortie, autre réglage, contrôleur débranché) :
+  une sortie démarre toujours en silence. Dans ce cas, c'est la sortie elle-même qui s'arrête :
+  la coupure est nette et un petit clic est possible.
+- Le choix de la sortie audio est enregistré dans un fichier de réglages et repris au lancement suivant.
+- Barre d'état : vraie sortie audio, fréquence, tampon, latence, charge du moteur, décrochages
+  (quand le pilote les compte) ; le détail s'affiche dans la bulle d'aide.
+- File de commandes sans verrou entre l'interface et le thread audio.
+- Tests : file sans verrou (dont 200 000 commandes entre deux threads), son de test (niveau, fréquence,
+  fondus, absence de clic, indépendance à la taille des blocs), rendu hors ligne, **aucune allocation
+  mémoire dans le rendu audio**, textes de la barre d'état, enregistrement des réglages, traductions.
+- Les compilations des branches d'étape (`etape-*`) passent aussi par GitHub Actions.
+
+### Vérifié
+
+- Linux (machine de développement) : sortie audio ALSA enregistrée de bout en bout, son de test mesuré
+  à −18,00 dBFS et 440,00 Hz, silence exact avant et après, aucun saut plus grand qu'une sinusoïde normale ;
+  réglage du tampon gardé après un redémarrage.
+- macOS et Windows : à vérifier à l'oreille par DOC ART.
+
 ## [0.1.0] - 2026-12-05 - Jalon 1
 
 ### Ajouté

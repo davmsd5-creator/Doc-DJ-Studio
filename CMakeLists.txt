@@ -2,8 +2,8 @@
 # Copyright (C) 2026 DOC ART
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Projet principal. Jalon 1 : une application qui se compile et ouvre son
-# interface sur macOS et Windows, sans aucune fausse commande.
+# Projet principal. Etape 3 : premier moteur audio (sortie audio, reglages
+# enregistres, son de test), sur macOS et Windows.
 
 cmake_minimum_required(VERSION 3.22)
 
@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Version minimale de macOS")
 
 project(DocDJStudio
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "DOC DJ STUDIO, logiciel DJ personnel"
     HOMEPAGE_URL "https://github.com/davmsd5-creator/Doc-DJ-Studio"
     LANGUAGES C CXX)
@@ -20,7 +20,7 @@ project(DocDJStudio
 set(DOCDJ_PRODUCT_NAME "DOC DJ STUDIO")
 set(DOCDJ_COMPANY_NAME "DOC ART")
 set(DOCDJ_BUNDLE_ID "com.docart.docdjstudio")
-set(DOCDJ_MILESTONE "Jalon 1")
+set(DOCDJ_MILESTONE "Étape 3")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -46,12 +46,19 @@ add_library(DocDJShared INTERFACE)
 
 target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/SystemInfo.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/TestToneGenerator.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/AudioRenderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/AudioStatus.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/AudioEngine.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Settings/AppSettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/DocLookAndFeel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MainLayout.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/PlaceholderPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/TopBar.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/StatusBar.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/AboutComponent.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/FrenchTranslations.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/AudioSettingsComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MainComponent.cpp)
 
 target_include_directories(DocDJShared INTERFACE
@@ -62,8 +69,10 @@ target_compile_definitions(DocDJShared INTERFACE
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0)
 
+# juce_audio_utils apporte aussi juce_audio_devices (sorties audio), juce_audio_basics
+# et juce_data_structures (fichier de reglages).
 target_link_libraries(DocDJShared INTERFACE
-    juce::juce_gui_basics
+    juce::juce_audio_utils
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags
     docdj_compiler_options)

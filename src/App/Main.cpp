@@ -7,12 +7,16 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "App/MainWindow.h"
+#include "AudioEngine/AudioEngine.h"
 #include "Core/BuildInfo.h"
+#include "Settings/AppSettings.h"
 #include "UserInterface/DocLookAndFeel.h"
+#include "UserInterface/FrenchTranslations.h"
 
 namespace docdj
 {
-    class DocDJApplication final : public juce::JUCEApplication
+    class DocDJApplication final : public juce::JUCEApplication,
+                                   private juce::ChangeListener
     {
     public:
         DocDJApplication() = default;
@@ -25,8 +29,17 @@ namespace docdj
         {
             lookAndFeel = std::make_unique<DocLookAndFeel>();
             juce::LookAndFeel::setDefaultLookAndFeel (lookAndFeel.get());
+            installFrenchTranslations();
 
-            mainWindow = std::make_unique<MainWindow> (getApplicationName());
+            // La sortie audio s'ouvre avant la fenêtre : la barre d'état montre tout de suite son état.
+            settings = std::make_unique<AppSettings>();
+            audioEngine = std::make_unique<AudioEngine>();
+
+            const auto savedAudioState = settings->getAudioDeviceState();
+            audioEngine->initialise (savedAudioState.get());
+            audioEngine->getDeviceManager().addChangeListener (this);
+
+            mainWindow = std::make_unique<MainWindow> (getApplicationName(), *audioEngine);
         }
 
         void shutdown() override
@@ -34,7 +47,20 @@ namespace docdj
             if (auto* modalManager = juce::ModalComponentManager::getInstance())
                 modalManager->cancelAllModalComponents();
 
+            // Ordre de fermeture : l'interface (qui utilise le moteur), puis le moteur audio,
+            // puis les réglages, et enfin les traductions et l'apparence.
             mainWindow = nullptr;
+
+            if (audioEngine != nullptr)
+            {
+                audioEngine->getDeviceManager().removeChangeListener (this);
+                saveAudioSettings();
+                audioEngine->shutdown();
+                audioEngine = nullptr;
+            }
+
+            settings = nullptr;
+            removeTranslations();
             juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
         }
 
@@ -50,8 +76,30 @@ namespace docdj
         }
 
     private:
+        // Appelé quand la sortie audio change (choix dans Settings, contrôleur branché...).
+        void changeListenerCallback (juce::ChangeBroadcaster*) override
+        {
+            saveAudioSettings();
+        }
+
+        void saveAudioSettings()
+        {
+            if (audioEngine == nullptr || settings == nullptr)
+                return;
+
+            // Si rien n'a été choisi à la main, il n'y a rien à garder : la sortie
+            // du système sera reprise au prochain lancement.
+            if (const auto state = audioEngine->createStateXml())
+            {
+                settings->setAudioDeviceState (state.get());
+                settings->save();
+            }
+        }
+
         // L'apparence vit aussi longtemps que l'application : elle est détruite après toutes les fenêtres.
         std::unique_ptr<DocLookAndFeel> lookAndFeel;
+        std::unique_ptr<AppSettings> settings;
+        std::unique_ptr<AudioEngine> audioEngine;
         std::unique_ptr<MainWindow> mainWindow;
     };
 }

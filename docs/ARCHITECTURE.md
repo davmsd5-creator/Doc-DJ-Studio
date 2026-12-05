@@ -59,8 +59,19 @@ En parallèle : préécoute (PFL) de chaque voie → Casque (mélange cue/master
 | Settings | Réglages enregistrés | `src/Settings` |
 | App | Démarrage, fenêtre principale | `src/App` |
 
-Au Jalon 1, seuls `App`, `Core` et `UserInterface` existent. Les autres dossiers sont créés à l'étape qui
-les concerne ([ROADMAP.md](ROADMAP.md)).
+À l'étape 3, `App`, `Core`, `AudioEngine`, `Settings` et `UserInterface` existent. Les autres dossiers sont
+créés à l'étape qui les concerne ([ROADMAP.md](ROADMAP.md)).
+
+Dans `AudioEngine` (étape 3) :
+
+- `AudioEngine` ouvre la sortie audio (0 entrée, 2 sorties Master) et transmet chaque bloc au rendu ;
+- `AudioRenderer` est le travail du thread audio : il applique les commandes reçues, remet les sorties
+  à zéro et ajoute les sources. Il ne dépend pas de la carte son, ce qui permet de le tester hors ligne ;
+- `TestToneGenerator` produit le son de test ;
+- `AudioStatus` décrit l'état de la sortie pour la barre d'état.
+
+Dans `Core` : `SpscQueue` (file sans verrou, un écrivain et un lecteur) et `AudioCommand` (les commandes
+de l'interface vers le thread audio).
 
 Règles de dépendance :
 

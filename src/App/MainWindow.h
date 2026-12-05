@@ -6,13 +6,15 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "AudioEngine/AudioEngine.h"
+
 namespace docdj
 {
     /** Fenêtre principale : redimensionnable, avec la barre de titre du système. */
     class MainWindow final : public juce::DocumentWindow
     {
     public:
-        explicit MainWindow (const juce::String& name);
+        MainWindow (const juce::String& name, AudioEngine& engine);
 
         void closeButtonPressed() override;
 

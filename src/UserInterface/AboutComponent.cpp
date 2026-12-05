@@ -22,7 +22,7 @@ namespace docdj
         };
 
         setUp (title, build::productName, 24.0f, true, theme::textPrimary);
-        setUp (version, fr ("Version ") + build::version + fr (" · ") + build::milestone,
+        setUp (version, fr ("Version ") + build::version + fr (" · ") + fr (build::milestone),
                14.0f, false, theme::textSecondary);
         setUp (description, fr ("Logiciel DJ personnel de DOC ART, pour Windows et macOS."),
                14.0f, false, theme::textPrimary);

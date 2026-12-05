@@ -23,7 +23,6 @@ namespace docdj
             { "Library",  false, "bibliothèque, étape 12" },
             { "Effects",  false, "effets, étape 17" },
             { "Sampler",  false, "sampler, après les effets (étape 17 bis)" },
-            { "Settings", false, "réglages, avec le moteur audio (étape 3)" },
         };
     }
 
@@ -40,6 +39,20 @@ namespace docdj
                                                   : fr ("À venir : ") + fr (info.plannedWork));
             addAndMakeVisible (tab);
         }
+
+        // « Settings » est un vrai bouton, dessiné comme les onglets.
+        settingsButton.setButtonText ("Settings");
+        settingsButton.setTooltip (fr ("Réglages audio : sortie, fréquence, tampon, son de test"));
+        settingsButton.setColour (juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
+        settingsButton.setColour (juce::ComboBox::outlineColourId, juce::Colours::transparentBlack);
+        settingsButton.setColour (juce::TextButton::textColourOffId, theme::textPrimary);
+        settingsButton.setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        settingsButton.onClick = [this]
+        {
+            if (onSettingsClicked)
+                onSettingsClicked();
+        };
+        addAndMakeVisible (settingsButton);
 
         clock.setFont (juce::FontOptions (14.0f));
         clock.setJustificationType (juce::Justification::centredRight);
@@ -103,6 +116,9 @@ namespace docdj
         r.removeFromLeft (8);
         for (auto* tab : tabs)
             tab->setBounds (r.removeFromLeft (96));
+
+        // Hauteur 24 : le texte du bouton a la même taille que celui des onglets.
+        settingsButton.setBounds (r.removeFromLeft (96).withSizeKeepingCentre (88, 24));
     }
 
     void TopBar::timerCallback()

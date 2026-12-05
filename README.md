@@ -4,8 +4,9 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 
 [![Compilation](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml/badge.svg)](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml)
 
-> **État : Jalon 1.** L'application se compile et ouvre son interface. Le son arrive à l'étape 3 de la
-> [feuille de route](docs/ROADMAP.md). Rien n'est simulé : chaque zone pas encore développée affiche « À venir ».
+> **État : étape 3 (en validation).** L'application ouvre la sortie audio et joue un son de test ; les decks
+> arrivent aux étapes 4 et 5 de la [feuille de route](docs/ROADMAP.md). Rien n'est simulé : chaque zone pas
+> encore développée affiche « À venir ».
 
 ## Télécharger
 
@@ -19,12 +20,20 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
   Réglages Système > Confidentialité et sécurité > **Ouvrir quand même**.
 - **Windows** : si SmartScreen s'affiche, clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 
-## Ce qui fonctionne (Jalon 1)
+## Ce qui fonctionne
 
 - Fenêtre redimensionnable, thème sombre DOC (Deck A bleu, Deck B rose-rouge).
 - Disposition de la maquette : waveforms, Deck A, mixer, Deck B, bibliothèque, BPM manuel, Stems Mixer,
   effets, sampler. Chaque zone indique l'étape où elle deviendra fonctionnelle.
-- Horloge, barre d'état (version, système, processeur) et fenêtre « À propos » avec le lien vers ce code source.
+- Horloge et fenêtre « À propos » avec le lien vers ce code source.
+- **Sortie audio** (étape 3) : ouverte au lancement, choisie dans **Settings** (pilote, sortie, canaux,
+  fréquence, tampon) et gardée d'un lancement à l'autre.
+- **Son de test** (étape 3) : un « la » à −18 dBFS pour vérifier que le son sort bien.
+- **Barre d'état** : version, système, et l'état réel de la sortie audio (fréquence, tampon, latence,
+  charge, décrochages).
+
+Les réglages sont enregistrés dans `~/Library/Application Support/DOC DJ STUDIO/` (macOS) ou
+`%APPDATA%\DOC DJ STUDIO\` (Windows).
 
 ## Compiler soi-même
 
@@ -53,7 +62,7 @@ L'application se trouve ensuite dans `build/<preset>/DocDJStudio_artefacts/Relea
 
 | Dossier | Contenu |
 | --- | --- |
-| `src/` | Un dossier par module : `App`, `Core`, `UserInterface`… (voir [l'architecture](docs/ARCHITECTURE.md)) |
+| `src/` | Un dossier par module : `App`, `Core`, `AudioEngine`, `Settings`, `UserInterface`… (voir [l'architecture](docs/ARCHITECTURE.md)) |
 | `tests/` | Tests automatiques (Catch2), lancés à chaque compilation par GitHub Actions |
 | `docs/` | Architecture, feuille de route, règles temps réel, fiches de décision |
 | `cmake/` | Réglages de compilation et dépendances (versions figées) |

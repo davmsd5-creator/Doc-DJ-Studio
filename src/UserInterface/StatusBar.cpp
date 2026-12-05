@@ -10,12 +10,18 @@
 
 namespace docdj
 {
-    StatusBar::StatusBar()
-        : versionText (juce::String (build::productName) + " " + build::version + fr (" · ") + build::milestone),
-          systemText (system::summary()),
-          audioText (fr ("Audio : pas encore actif (étape 3)"))
+    StatusBar::StatusBar (AudioEngine& audioEngine)
+        : engine (audioEngine),
+          versionText (juce::String (build::productName) + " " + build::version + fr (" · ") + fr (build::milestone)),
+          systemText (system::summary())
     {
-        setInterceptsMouseClicks (false, false);
+        updateAudioStatus();
+        startTimerHz (2);
+    }
+
+    StatusBar::~StatusBar()
+    {
+        stopTimer();
     }
 
     void StatusBar::paint (juce::Graphics& g)
@@ -26,11 +32,45 @@ namespace docdj
         g.setColour (theme::border);
         g.drawHorizontalLine (0, 0.0f, (float) getWidth());
 
-        const auto r = getLocalBounds().reduced (12, 0);
-        g.setFont (juce::FontOptions (12.0f));
+        const juce::Font font (juce::FontOptions (12.0f));
+        g.setFont (font);
+
+        // L'état audio est prioritaire : il garde toute sa place, le texte de gauche
+        // est raccourci (avec « ... ») si la fenêtre est étroite.
+        auto r = getLocalBounds().reduced (12, 0);
+        const auto audioWidth = juce::jmin (r.getWidth(),
+                                            juce::GlyphArrangement::getStringWidthInt (font, audioText) + 4);
+        auto audioArea = r.removeFromRight (audioWidth);
+
+        const auto dotArea = r.removeFromRight (16).withSizeKeepingCentre (6, 6).toFloat();
+        g.setColour (audioIsHealthy ? theme::accent : theme::textSecondary.withAlpha (0.5f));
+        g.fillEllipse (dotArea);
+
         g.setColour (theme::textSecondary);
-        g.drawText (versionText, r, juce::Justification::centredLeft, true);
-        g.drawText (systemText, r, juce::Justification::centred, true);
-        g.drawText (audioText, r, juce::Justification::centredRight, true);
+        g.drawText (versionText + fr ("   ·   ") + systemText, r, juce::Justification::centredLeft, true);
+
+        g.setColour (audioIsHealthy ? theme::textPrimary : theme::textSecondary);
+        g.drawText (audioText, audioArea, juce::Justification::centredRight, true);
+    }
+
+    void StatusBar::timerCallback()
+    {
+        updateAudioStatus();
+    }
+
+    void StatusBar::updateAudioStatus()
+    {
+        const auto status = engine.getStatus();
+        const auto newText = formatAudioStatus (status);
+        const auto healthy = status.isOpen && status.isRunning;
+
+        setTooltip (describeAudioStatus (status));
+
+        if (newText != audioText || healthy != audioIsHealthy)
+        {
+            audioText = newText;
+            audioIsHealthy = healthy;
+            repaint();
+        }
     }
 }
