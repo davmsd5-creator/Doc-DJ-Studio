@@ -17,9 +17,10 @@ namespace docdj
     {
         jassert (! isInitialised);
 
-        // 0 entrée, 2 sorties (Master). Si la sortie enregistrée n'est pas branchée,
-        // JUCE prend celle du système, sans effacer le choix enregistré.
-        openError = deviceManager.initialise (0, AudioRenderer::masterChannels, savedState, true);
+        // 0 entrée, jusqu'à 4 sorties (Master 1-2, casque 3-4). Si la sortie enregistrée n'est
+        // pas branchée, JUCE prend celle du système, sans effacer le choix enregistré.
+        openError = deviceManager.initialise (0, AudioRenderer::maxOutputChannels, savedState, true);
+        enableHeadphoneOutputs();
         deviceManager.addAudioCallback (this);
         isInitialised = true;
 
@@ -27,6 +28,26 @@ namespace docdj
         startTimerHz (4);
 
         return openError;
+    }
+
+    void AudioEngine::enableHeadphoneOutputs()
+    {
+        // Une carte son à 4 sorties ou plus (comme le DDJ-FLX10) : on ouvre aussi les sorties
+        // 3 et 4 pour le casque, même si un ancien réglage n'en avait gardé que 2.
+        auto* device = deviceManager.getCurrentAudioDevice();
+
+        if (device == nullptr || device->getOutputChannelNames().size() < AudioRenderer::maxOutputChannels)
+            return;
+
+        auto setup = deviceManager.getAudioDeviceSetup();
+
+        if (! setup.useDefaultOutputChannels
+            && setup.outputChannels.countNumberOfSetBits() < AudioRenderer::maxOutputChannels)
+        {
+            setup.outputChannels.clear();
+            setup.outputChannels.setRange (0, AudioRenderer::maxOutputChannels, true);
+            deviceManager.setAudioDeviceSetup (setup, true);
+        }
     }
 
     void AudioEngine::shutdown()
@@ -108,6 +129,7 @@ namespace docdj
             status.outputLatencySamples = device->getOutputLatencyInSamples();
             status.xrunCount = device->getXRunCount();
             status.cpuLoad = deviceManager.getCpuUsage();
+            status.activeOutputChannels = device->getActiveOutputChannels().countNumberOfSetBits();
         }
         else
         {

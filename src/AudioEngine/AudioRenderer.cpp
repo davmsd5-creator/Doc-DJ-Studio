@@ -7,9 +7,13 @@
 namespace docdj
 {
     AudioRenderer::AudioRenderer()
-        : deckBuffers (2 * kMaxDecks, maxInternalBlockSize)
+        : deckBuffers (2 * kMaxDecks, maxInternalBlockSize),
+          masterBuffer (2, maxInternalBlockSize),
+          phonesBuffer (2, maxInternalBlockSize)
     {
         deckBuffers.clear();
+        masterBuffer.clear();
+        phonesBuffer.clear();
         prepare (48000.0);
     }
 
@@ -26,6 +30,8 @@ namespace docdj
         for (auto& deck : decks)
             deck.prepare (sampleRate);
 
+        mixer.prepare (sampleRate, maxInternalBlockSize);
+
         restartCount.fetch_add (1, std::memory_order_release);
     }
 
@@ -40,10 +46,12 @@ namespace docdj
             if (outputs[channel] != nullptr)
                 juce::FloatVectorOperations::clear (outputs[channel], numSamples);
 
-        // Pour l'instant (étape 5), chaque deck va droit sur la sortie Master, au volume 1 :
-        // le mixer (gain, EQ, volumes, crossfader) arrive à l'étape 6.
         float* masterLeft  = numChannels > 0 ? outputs[0] : nullptr;
         float* masterRight = numChannels > 1 ? outputs[1] : nullptr;
+        float* phonesLeft  = numChannels > 3 ? outputs[2] : nullptr;
+        float* phonesRight = numChannels > 3 ? outputs[3] : nullptr;
+        const bool hasPhones = phonesLeft != nullptr && phonesRight != nullptr;
+        std::array<bool, kMaxDecks> active {};
 
         for (int start = 0; start < numSamples; start += maxInternalBlockSize)
         {
@@ -51,17 +59,31 @@ namespace docdj
 
             for (size_t d = 0; d < decks.size(); ++d)
             {
-                auto* left  = deckBuffers.getWritePointer ((int) (2 * d));
-                auto* right = deckBuffers.getWritePointer ((int) (2 * d + 1));
+                active[d] = decks[d].getTrack() != nullptr;
 
-                decks[d].render (left, right, blockSize);
-
-                if (masterLeft != nullptr)
-                    juce::FloatVectorOperations::add (masterLeft + start, left, blockSize);
-
-                if (masterRight != nullptr)
-                    juce::FloatVectorOperations::add (masterRight + start, right, blockSize);
+                if (active[d])
+                    decks[d].render (deckBuffers.getWritePointer ((int) (2 * d)),
+                                     deckBuffers.getWritePointer ((int) (2 * d + 1)),
+                                     blockSize);
             }
+
+            // Decks → mixer → Master (et casque si la carte son a les sorties 3 et 4).
+            mixer.process (deckBuffers, active, blockSize,
+                           masterBuffer.getWritePointer (0), masterBuffer.getWritePointer (1),
+                           hasPhones ? phonesBuffer.getWritePointer (0) : nullptr,
+                           hasPhones ? phonesBuffer.getWritePointer (1) : nullptr);
+
+            if (hasPhones)
+            {
+                juce::FloatVectorOperations::copy (phonesLeft + start, phonesBuffer.getReadPointer (0), blockSize);
+                juce::FloatVectorOperations::copy (phonesRight + start, phonesBuffer.getReadPointer (1), blockSize);
+            }
+
+            if (masterLeft != nullptr)
+                juce::FloatVectorOperations::copy (masterLeft + start, masterBuffer.getReadPointer (0), blockSize);
+
+            if (masterRight != nullptr)
+                juce::FloatVectorOperations::copy (masterRight + start, masterBuffer.getReadPointer (1), blockSize);
         }
 
         testTone.addTo (outputs, juce::jmin (numChannels, masterChannels), numSamples);

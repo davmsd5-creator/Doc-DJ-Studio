@@ -2,6 +2,28 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [0.5.0] - Étapes 6 et 7 : mixer, sortie Master et casque
+
+### Ajouté
+
+- **Mixer** pour les decks A et B : gain d'entrée (TRIM, ±12 dB), EQ isolateur 3 bandes (HI, MID, LOW :
+  coupure totale à gauche, +6 dB à droite ; graves sous 250 Hz, aigus au-dessus de 2,5 kHz), filtre
+  (passe-bas à gauche, passe-haut à droite, neutre au centre), volume de voie, crossfader avec courbe
+  MIX (douce) ou SCRATCH (franche), volume Master. Double-clic sur un bouton : retour au réglage neutre.
+- Vu-mètres par voie et Master ; **protection** contre la saturation du Master (rien ne change sous
+  -1 dBFS, jamais au-dessus de 0 dBFS) avec un voyant « PROTECTION ».
+- Tous les réglages sont lissés : aucun clic quand on bouge un bouton ou un fader d'un coup.
+- **Casque** : bouton CUE par voie (écoute avant le volume de la voie), mélange CUE ↔ Master,
+  volume du casque. Le casque sort sur les sorties 3 et 4 quand la carte son en a au moins 4
+  (c'est le cas du DDJ-FLX10) ; elles sont ouvertes automatiquement. La barre d'état l'indique.
+- Tests : correspondances des boutons, niveau neutre, coupure et gain de chaque bande d'EQ, filtre,
+  volumes, crossfader, THRU, protection, casque, absence de clic, aucune allocation dans le rendu complet.
+
+### Vérifié
+
+- Linux : rendu à 4 sorties enregistré ; le Master porte le deck, le casque porte la voie en CUE
+  (au volume du casque), rien quand aucune voie n'est en CUE.
+
 ## [0.4.0] - Étape 5 : lecture des morceaux
 
 ### Ajouté

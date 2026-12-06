@@ -37,6 +37,9 @@ namespace docdj
         if (status.xrunCount >= 0)
             parts.add (formatXruns (status.xrunCount));
 
+        if (status.activeOutputChannels >= 4)
+            parts.add (fr ("casque 3-4"));
+
         if (! status.isRunning)
             parts.add (fr ("à l'arrêt"));
         else if (status.testToneAudible)
@@ -66,7 +69,10 @@ namespace docdj
              << fr ("Latence de sortie : ") << formatMilliseconds (status.outputLatencySamples, status.sampleRate) << "\n"
              << fr ("Charge du moteur audio : ") << formatCpu (status.cpuLoad).fromFirstOccurrenceOf ("CPU ", false, false) << "\n"
              << fr ("Décrochages : ")
-             << (status.xrunCount >= 0 ? juce::String (status.xrunCount) : fr ("non signalés par ce pilote"));
+             << (status.xrunCount >= 0 ? juce::String (status.xrunCount) : fr ("non signalés par ce pilote")) << "\n"
+             << fr ("Casque : ")
+             << (status.activeOutputChannels >= 4 ? fr ("sorties 3 et 4")
+                                                  : fr ("pas de sorties 3 et 4 sur cette carte son"));
 
         if (! status.isRunning)
             text << fr ("\n\nLa sortie est ouverte mais ne tourne pas.");

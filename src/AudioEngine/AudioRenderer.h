@@ -12,6 +12,7 @@
 #include "Core/Constants.h"
 #include "Core/SpscQueue.h"
 #include "DeckEngine/DeckPlayer.h"
+#include "Mixer/Mixer.h"
 
 namespace docdj
 {
@@ -41,8 +42,10 @@ namespace docdj
     public:
         static constexpr std::size_t commandQueueSize = 256;
 
-        /** Canaux de la sortie Master (1 et 2). Le casque viendra à l'étape 7. */
+        /** Canaux de la sortie Master (1 et 2) ; casque sur les canaux 3 et 4 quand la carte
+            son (ou le contrôleur, comme le DDJ-FLX10) en a au moins 4. */
         static constexpr int masterChannels = 2;
+        static constexpr int maxOutputChannels = 4;
 
         /** Les blocs plus longs sont traités en plusieurs morceaux de cette taille. */
         static constexpr int maxInternalBlockSize = 512;
@@ -62,7 +65,8 @@ namespace docdj
         std::uint32_t getRestartCount() const noexcept { return restartCount.load (std::memory_order_acquire); }
 
         /** Thread audio : applique les commandes reçues, puis remplit les sorties.
-            Tous les canaux sont remis à zéro ; decks et son de test vont sur la sortie Master. */
+            Tous les canaux sont remis à zéro ; les decks passent par le mixer vers la sortie
+            Master, le son de test y est ajouté. */
         void render (float* const* outputs, int numChannels, int numSamples) noexcept;
 
         /** Lisible depuis l'interface : le son de test s'entend-il en ce moment ? */
@@ -74,6 +78,10 @@ namespace docdj
 
         const DeckFeedback& getDeckFeedback (int deck) const noexcept { return feedback[(size_t) deck]; }
 
+        /** Réglages du mixer (écrits par l'interface) et niveaux (lus par les vu-mètres). */
+        MixerParameters& getMixerParameters() noexcept     { return mixer.getParameters(); }
+        const MixerMeters& getMixerMeters() const noexcept { return mixer.getMeters(); }
+
     private:
         void handle (const AudioCommand& command) noexcept;
         void publishFeedback() noexcept;
@@ -84,6 +92,9 @@ namespace docdj
         std::array<DeckFeedback, kMaxDecks> feedback;
         std::array<std::uint64_t, kMaxDecks> deckTrackNumbers {};
         juce::AudioBuffer<float> deckBuffers;   // 2 canaux par deck
+        juce::AudioBuffer<float> masterBuffer;  // sortie du mixer
+        juce::AudioBuffer<float> phonesBuffer;  // casque
+        Mixer mixer;
 
         std::atomic<bool> testToneAudible { false };
         std::atomic<std::uint32_t> restartCount { 0 };

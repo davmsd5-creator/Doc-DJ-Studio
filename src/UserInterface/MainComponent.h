@@ -10,6 +10,7 @@
 #include "DeckManager/DeckManager.h"
 #include "UserInterface/AudioSettingsComponent.h"
 #include "UserInterface/DeckComponent.h"
+#include "UserInterface/MixerComponent.h"
 #include "UserInterface/PlaceholderPanel.h"
 #include "UserInterface/StatusBar.h"
 #include "UserInterface/TopBar.h"
@@ -39,7 +40,7 @@ namespace docdj
         TopBar topBar;
         PlaceholderPanel overview;
         DeckComponent deckA;
-        PlaceholderPanel mixer;
+        MixerComponent mixer;
         DeckComponent deckB;
         PlaceholderPanel library, bpmPanel, stemsPanel, effects, sampler;
         StatusBar statusBar;

@@ -16,8 +16,7 @@ namespace docdj
           overview   ("WAVEFORMS", fr ("étape 11 : les waveforms des deux decks, l'une au-dessus de l'autre"),
                       theme::neutral),
           deckA      (deckManager.getDeck (0), deckManager, audioEngine, theme::deckA),
-          mixer      ("MIXER", fr ("étapes 6 et 7 : gain, EQ, filtre, volumes, crossfader, casque"),
-                      theme::neutral),
+          mixer      (audioEngine),
           deckB      (deckManager.getDeck (1), deckManager, audioEngine, theme::deckB),
           library    (fr ("BIBLIOTHÈQUE"), fr ("étape 12 : morceaux, recherche, playlists, historique"),
                       theme::neutral),
@@ -35,10 +34,11 @@ namespace docdj
         topBar.onSettingsClicked = [this] { showAudioSettingsWindow(); };
         addAndMakeVisible (topBar);
 
-        for (auto* panel : { &overview, &mixer, &library, &bpmPanel, &stemsPanel, &effects, &sampler })
+        for (auto* panel : { &overview, &library, &bpmPanel, &stemsPanel, &effects, &sampler })
             addAndMakeVisible (panel);
 
         addAndMakeVisible (deckA);
+        addAndMakeVisible (mixer);
         addAndMakeVisible (deckB);
 
         addAndMakeVisible (statusBar);

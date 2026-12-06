@@ -59,7 +59,7 @@ En parallèle : préécoute (PFL) de chaque voie → Casque (mélange cue/master
 | Settings | Réglages enregistrés | `src/Settings` |
 | App | Démarrage, fenêtre principale | `src/App` |
 
-À l'étape 4, `App`, `Core`, `AudioEngine`, `DeckManager`, `Settings` et `UserInterface` existent. Les autres dossiers sont
+Aux étapes 6-7, `App`, `Core`, `AudioEngine`, `DeckManager`, `DeckEngine`, `Mixer`, `Settings` et `UserInterface` existent. Les autres dossiers sont
 créés à l'étape qui les concerne ([ROADMAP.md](ROADMAP.md)).
 
 Dans `AudioEngine` (étape 3) :
@@ -139,3 +139,11 @@ minute, d'où l'ajustement fin à 0,01 BPM.
 | Processeurs | Apple Silicon + Intel (binaire universel) | 64 bits |
 | Pilotes audio | CoreAudio | WASAPI, ASIO en option |
 | Compilation | Xcode | Visual Studio 2022 ou plus |
+
+Dans `DeckEngine` (étape 5) : `DeckPlayer`, la lecture d'un deck dans le thread audio (interpolation
+cubique, CUE, fondus). Dans `AudioEngine` : `TrackHandOff` remet les morceaux au thread audio et ne les
+libère qu'une fois lâchés.
+
+Dans `Mixer` (étapes 6-7) : `MixerParameters` (réglages atomiques écrits par l'interface ou le MIDI,
+et correspondances des boutons), `ChannelStrip` (gain, EQ isolateur Linkwitz-Riley, filtre à variables
+d'état) et `Mixer` (volumes, crossfader, Master, protection, bus CUE et casque).

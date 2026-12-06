@@ -33,8 +33,8 @@ namespace docdj
         : engine (audioEngine),
           deviceSelector (audioEngine.getDeviceManager(),
                           0, 0,                              // pas d'entrée audio
-                          AudioRenderer::masterChannels,     // sortie Master : 2 canaux
-                          AudioRenderer::masterChannels,
+                          AudioRenderer::masterChannels,     // Master sur 1-2, casque sur 3-4
+                          AudioRenderer::maxOutputChannels,
                           false, false,                      // MIDI : étape 18
                           true,                              // canaux par paires stéréo
                           false)                             // tous les réglages visibles
@@ -52,8 +52,8 @@ namespace docdj
 
         setUpLabel (title, fr ("Sortie audio"), 18.0f, true, theme::textPrimary);
         setUpLabel (deviceHelp,
-                    fr ("Choisissez la carte son ou le contrôleur (par exemple le DDJ-FLX10) "
-                        "qui joue la sortie Master. Le casque se réglera à l'étape 7."),
+                    fr ("Choisissez la carte son ou le contrôleur (par exemple le DDJ-FLX10). "
+                        "Sorties 1-2 : Master. Sorties 3-4 : casque, si la carte en a 4."),
                     13.0f, false, theme::textSecondary);
         setUpLabel (toneHelp,
                     fr ("Un « la » (440 Hz) à −18 dBFS sur la sortie Master. Baissez le volume "

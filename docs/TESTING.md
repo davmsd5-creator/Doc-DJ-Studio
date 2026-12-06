@@ -54,12 +54,33 @@ Depuis l'étape 5 (lecture) :
 - un morceau remplacé n'est libéré qu'après que le thread audio l'a lâché ;
 - aucune allocation mémoire avec deux decks en lecture, sauts et CUE compris.
 
+Depuis les étapes 6 et 7 (mixer et casque) :
+
+- correspondances des boutons (EQ, volumes, crossfader, filtre, protection) ;
+- une voie au neutre ne change pas le niveau (60 Hz, 1 kHz, 8 kHz) ;
+- chaque bande de l'EQ se coupe (plus de 25 à 35 dB) sans toucher les autres ; +6 dB en montée ;
+- filtre passe-bas et passe-haut (plus de 40 dB d'atténuation) ;
+- volumes, crossfader, voie en THRU ; protection du Master (jamais au-dessus de 0 dBFS) ;
+- casque : voie en CUE entendue même volume baissé, mélange vers le Master ;
+- pas de clic quand un volume est coupé d'un coup ;
+- aucune allocation dans le rendu complet (decks, mixer, casque).
+
 ## Test de bout en bout sous Linux (machine de développement)
 
 La sortie ALSA de l'application est envoyée dans un fichier, puis analysée : niveau, fréquence,
 silence avant et après, plus grand saut entre deux échantillons. Ce test vérifie toute la chaîne
 (fenêtre Settings, bouton, file de commandes, thread audio, pilote), mais pas CoreAudio ni WASAPI :
 le test à l'oreille sur Mac et sur PC reste nécessaire.
+
+## Test manuel des étapes 6 et 7
+
+1. Deux morceaux en lecture : le crossfader passe de l'un à l'autre ; au centre, les deux sont à fond.
+2. Tourner HI, MID, LOW tout à gauche : la bande disparaît complètement ; tout à droite : +6 dB.
+3. FILTER à gauche : le son devient sourd ; à droite : il ne reste que les aigus ; au centre : rien ne change.
+4. Double-clic sur un bouton : retour au neutre.
+5. Monter fort les deux decks : le voyant PROTECTION s'allume, le son ne sature pas en numérique.
+6. Avec le DDJ-FLX10 : brancher le casque, appuyer sur CUE d'une voie : on l'entend au casque, pas dans
+   les enceintes ; le bouton CUE/MST mélange avec le Master ; CASQUE règle le volume.
 
 ## Test manuel de l'étape 5
 

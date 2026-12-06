@@ -72,6 +72,12 @@ namespace docdj
 
         DeckPlaybackState getDeckState (int deck) const;
 
+        //==============================================================================
+        // Mixer (étape 6) : réglages écrits directement (valeurs atomiques), niveaux lus.
+
+        MixerParameters& getMixerParameters() noexcept     { return renderer.getMixerParameters(); }
+        const MixerMeters& getMixerMeters() const noexcept { return renderer.getMixerMeters(); }
+
     private:
         void audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
                                                int numInputChannels,
@@ -84,6 +90,7 @@ namespace docdj
 
         void timerCallback() override;
         void fadeOutBeforeClosing();
+        void enableHeadphoneOutputs();
         bool postDeckCommand (AudioCommand::Type type, int deck, double value = 0.0);
 
         juce::AudioDeviceManager deviceManager;

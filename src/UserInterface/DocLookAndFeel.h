@@ -14,6 +14,17 @@ namespace docdj
     public:
         DocLookAndFeel();
 
+        /** Boutons rotatifs du mixer. Un bouton « bipolaire » (propriété "bipolar" du Slider)
+            part du centre : EQ, filtre, gain. */
+        void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height,
+                               float sliderPosProportional, float rotaryStartAngle,
+                               float rotaryEndAngle, juce::Slider&) override;
+
+        /** Faders (volumes) et crossfader : un rail fin et un curseur bien visible. */
+        void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height,
+                               float sliderPos, float minSliderPos, float maxSliderPos,
+                               juce::Slider::SliderStyle, juce::Slider&) override;
+
     private:
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DocLookAndFeel)
     };

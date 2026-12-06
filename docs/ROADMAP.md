@@ -9,8 +9,8 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 3 | Premier moteur audio fonctionnel | Fait (v0.2.0) |
 | 4 | Création des deux decks (chargement d'un morceau) | Fait (v0.3.0) |
 | 5 | Lecture de fichiers audio (PLAY, CUE, position) | Fait (v0.4.0) |
-| 6 | Mixer et routage audio | À venir |
-| 7 | Sortie Master et préécoute casque | À venir |
+| 6 | Mixer et routage audio | Fait (v0.5.0) |
+| 7 | Sortie Master et préécoute casque | Fait (v0.5.0) |
 | 8 | Manual BPM Input | À venir |
 | 9 | External Master Clock | À venir |
 | 10 | Synchronisation et alignement de phase (avec Key Lock) | À venir |
@@ -75,3 +75,11 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
 - [x] Tests automatiques, dont aucune allocation dans le rendu.
 - [x] Chaîne complète vérifiée sous Linux (son enregistré et analysé).
 - [ ] Écoute par DOC ART sur son Mac et le DDJ-FLX10.
+
+## Étapes 6 et 7 : mixer et casque
+
+- [x] Gain, EQ isolateur 3 bandes, filtre, volumes, crossfader (2 courbes), Master avec protection.
+- [x] Vu-mètres, réglages lissés sans clic.
+- [x] CUE par voie, mélange CUE/Master, volume casque, sorties 3-4 automatiques.
+- [x] Tests automatiques (niveaux mesurés, aucune allocation).
+- [ ] Écoute par DOC ART : Master et casque sur le DDJ-FLX10.

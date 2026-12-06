@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Version minimale de macOS")
 
 project(DocDJStudio
-    VERSION 0.4.0
+    VERSION 0.5.0
     DESCRIPTION "DOC DJ STUDIO, logiciel DJ personnel"
     HOMEPAGE_URL "https://github.com/davmsd5-creator/Doc-DJ-Studio"
     LANGUAGES C CXX)
@@ -20,7 +20,7 @@ project(DocDJStudio
 set(DOCDJ_PRODUCT_NAME "DOC DJ STUDIO")
 set(DOCDJ_COMPANY_NAME "DOC ART")
 set(DOCDJ_BUNDLE_ID "com.docart.docdjstudio")
-set(DOCDJ_MILESTONE "Étape 5")
+set(DOCDJ_MILESTONE "Étapes 6 et 7")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -53,6 +53,9 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/AudioEngine.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/TrackHandOff.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckEngine/DeckPlayer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Mixer/MixerParameters.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Mixer/ChannelStrip.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Mixer/Mixer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Settings/AppSettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckManager/LoadedTrack.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckManager/TrackDecoder.cpp
@@ -69,6 +72,7 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/AudioSettingsComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/DeckComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/TransportButton.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MixerComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MainComponent.cpp)
 
 target_include_directories(DocDJShared INTERFACE
@@ -83,6 +87,7 @@ target_compile_definitions(DocDJShared INTERFACE
 # et juce_data_structures (fichier de reglages).
 target_link_libraries(DocDJShared INTERFACE
     juce::juce_audio_utils
+    juce::juce_dsp
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags
     docdj_compiler_options)

@@ -22,6 +22,7 @@ namespace docdj
         int outputLatencySamples = 0;     // latence totale de sortie, tampon compris
         int xrunCount = -1;               // décrochages ; -1 si le pilote ne les compte pas
         double cpuLoad = 0.0;             // part du temps passée dans le moteur audio, de 0 à 1
+        int activeOutputChannels = 0;     // 4 ou plus : le casque sort sur les canaux 3 et 4
         bool testToneAudible = false;
         juce::String openError;           // erreur à l'ouverture, s'il y en a eu une
     };
