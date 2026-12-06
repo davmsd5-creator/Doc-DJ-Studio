@@ -6,24 +6,41 @@
 #include "UserInterface/Theme.h"
 #include "Core/Text.h"
 
+#include <cmath>
+
 namespace docdj
 {
     namespace
     {
         constexpr int headerHeight = 30;
         constexpr int footerHeight = 18;
+        constexpr int transportHeight = 46;
+
+        const juce::Colour cueMarkerColour { 0xffffa23a };
 
         juce::Rectangle<int> contentArea (juce::Rectangle<int> bounds)
         {
             return bounds.reduced (theme::gap / 2).reduced (14, 8);
         }
+
+        /** « 1:23.4 » : minutes, secondes et dixièmes, comme sur les platines. */
+        juce::String formatClock (double seconds)
+        {
+            const auto tenths = (juce::int64) std::floor (juce::jmax (0.0, seconds) * 10.0);
+            const auto minutes = tenths / 600;
+            const auto secs = (tenths / 10) % 60;
+            return juce::String (minutes) + ":" + juce::String (secs).paddedLeft ('0', 2) + "." + juce::String (tenths % 10);
+        }
     }
 
-    DeckComponent::DeckComponent (Deck& deckToShow, DeckManager& deckManager, juce::Colour accentColour)
+    DeckComponent::DeckComponent (Deck& deckToShow, DeckManager& deckManager, AudioEngine& audioEngine, juce::Colour accentColour)
         : deck (deckToShow),
           manager (deckManager),
+          engine (audioEngine),
           accent (accentColour),
-          supportedFormats (describeSupportedFormats (deckManager.getFormats()))
+          supportedFormats (describeSupportedFormats (deckManager.getFormats())),
+          cueButton (TransportButton::Kind::cue, accentColour),
+          playButton (TransportButton::Kind::playPause, accentColour)
     {
         setTitle (deck.getName());
 
@@ -34,11 +51,31 @@ namespace docdj
 
         ejectButton.setButtonText (fr ("Éjecter"));
         ejectButton.setTooltip (fr ("Retirer le morceau du deck"));
-        ejectButton.onClick = [this] { deck.eject(); };
+        ejectButton.onClick = [this]
+        {
+            if (! refuseIfPlaying())
+                deck.eject();
+        };
         addAndMakeVisible (ejectButton);
+
+        cueButton.setTooltip (fr ("CUE : en lecture, revient au point CUE ; à l'arrêt, pose le point CUE "
+                                  "et fait écouter tant qu'on appuie"));
+        cueButton.onPressChanged = [this] (bool pressed) { engine.deckCue (deck.getIndex(), pressed); };
+        addAndMakeVisible (cueButton);
+
+        playButton.setTooltip (fr ("Lecture / pause"));
+        playButton.onPressChanged = [this] (bool pressed)
+        {
+            if (pressed)
+                engine.deckPlayPause (deck.getIndex());
+        };
+        addAndMakeVisible (playButton);
 
         deck.addListener (this);
         updateControls();
+
+        // Position, temps et état des boutons suivent le thread audio (30 fois par seconde).
+        startTimerHz (30);
     }
 
     DeckComponent::~DeckComponent()
@@ -65,11 +102,13 @@ namespace docdj
         g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
         g.drawText (deck.getName(), header, juce::Justification::centredLeft, true);
 
-        // Rappel honnête : ce deck ne sait pas encore jouer.
-        g.setColour (theme::textSecondary.withAlpha (0.7f));
+        // Message bref (ex. : chargement refusé), sinon rappel honnête de ce qui manque encore.
+        const auto footer = area.removeFromBottom (footerHeight);
+        const bool showNotice = notice.isNotEmpty() && juce::Time::getMillisecondCounter() < noticeUntil;
+        g.setColour (showNotice ? theme::error : theme::textSecondary.withAlpha (0.7f));
         g.setFont (juce::FontOptions (12.0f));
-        g.drawText (fr ("Lecture, Cue et pitch : à partir de l'étape 5"),
-                    area.removeFromBottom (footerHeight), juce::Justification::centredLeft, true);
+        g.drawText (showNotice ? notice : fr ("Pitch, sync et jog : étapes 8 à 11"), footer,
+                    juce::Justification::centredLeft, true);
 
         area.removeFromTop (6);
 
@@ -80,6 +119,9 @@ namespace docdj
             case Deck::State::loaded:  paintLoaded (g, area);  break;
             case Deck::State::failed:  paintFailed (g, area);  break;
         }
+
+        if (deck.getState() == Deck::State::loaded)
+            paintPlayback (g);
     }
 
     void DeckComponent::paintEmpty (juce::Graphics& g, juce::Rectangle<int> area) const
@@ -163,13 +205,81 @@ namespace docdj
         g.drawFittedText (deck.getErrorMessage(), area.removeFromTop (54), juce::Justification::topLeft, 3, 1.0f);
     }
 
+    void DeckComponent::paintPlayback (juce::Graphics& g) const
+    {
+        // Temps écoulé (à gauche) et restant (à droite), en grand.
+        auto times = timeArea;
+        g.setFont (juce::FontOptions (26.0f, juce::Font::bold));
+        g.setColour (theme::textPrimary);
+        g.drawText (formatClock (playback.position), times.removeFromLeft (times.getWidth() / 2),
+                    juce::Justification::centredLeft, false);
+
+        const auto remaining = playback.length - playback.position;
+        g.setColour (remaining < 30.0 && playback.playing ? theme::error : theme::textSecondary);
+        g.drawText ("-" + formatClock (remaining), times, juce::Justification::centredRight, false);
+
+        // Barre de position : cliquer ou glisser pour se déplacer.
+        const auto bar = progressArea.toFloat();
+        g.setColour (theme::border);
+        g.fillRoundedRectangle (bar, 4.0f);
+
+        if (playback.length > 0.0)
+        {
+            const auto played = (float) juce::jlimit (0.0, 1.0, playback.position / playback.length);
+            g.setColour (accent.withAlpha (0.85f));
+            g.fillRoundedRectangle (bar.withWidth (juce::jmax (4.0f, bar.getWidth() * played)), 4.0f);
+
+            const auto cueX = bar.getX() + bar.getWidth() * (float) juce::jlimit (0.0, 1.0, playback.cuePoint / playback.length);
+            juce::Path marker;
+            marker.addTriangle (cueX - 5.0f, bar.getY() - 7.0f, cueX + 5.0f, bar.getY() - 7.0f, cueX, bar.getY() - 1.0f);
+            g.setColour (cueMarkerColour);
+            g.fillPath (marker);
+            g.fillRect (juce::Rectangle<float> (cueX - 0.75f, bar.getY(), 1.5f, bar.getHeight()));
+        }
+    }
+
     void DeckComponent::resized()
     {
-        auto header = contentArea (getLocalBounds()).removeFromTop (headerHeight);
+        auto area = contentArea (getLocalBounds());
+        auto header = area.removeFromTop (headerHeight);
 
         loadButton.setBounds (header.removeFromRight (100).withSizeKeepingCentre (100, 26));
         header.removeFromRight (8);
         ejectButton.setBounds (header.removeFromRight (84).withSizeKeepingCentre (84, 26));
+
+        // En bas du deck : temps, barre de position, puis boutons CUE et PLAY.
+        area.removeFromBottom (footerHeight + 4);
+        auto transport = area.removeFromBottom (transportHeight);
+        cueButton.setBounds (transport.removeFromLeft (88));
+        transport.removeFromLeft (10);
+        playButton.setBounds (transport.removeFromLeft (88));
+
+        area.removeFromBottom (10);
+        progressArea = area.removeFromBottom (10);
+        area.removeFromBottom (10);
+        timeArea = area.removeFromBottom (34);
+    }
+
+    //==============================================================================
+    void DeckComponent::mouseDown (const juce::MouseEvent& event)
+    {
+        if (deck.getState() == Deck::State::loaded && progressArea.expanded (0, 8).contains (event.getPosition()))
+            seekToX (event.x);
+    }
+
+    void DeckComponent::mouseDrag (const juce::MouseEvent& event)
+    {
+        if (deck.getState() == Deck::State::loaded && progressArea.expanded (0, 8).contains (event.getMouseDownPosition()))
+            seekToX (event.x);
+    }
+
+    void DeckComponent::seekToX (int x)
+    {
+        if (playback.length <= 0.0 || progressArea.getWidth() <= 0)
+            return;
+
+        const auto proportion = juce::jlimit (0.0, 1.0, (double) (x - progressArea.getX()) / progressArea.getWidth());
+        engine.deckSeek (deck.getIndex(), proportion * playback.length);
     }
 
     //==============================================================================
@@ -218,6 +328,9 @@ namespace docdj
     //==============================================================================
     void DeckComponent::chooseFile()
     {
+        if (refuseIfPlaying())
+            return;
+
         auto folder = manager.getLastBrowseFolder();
 
         if (! folder.isDirectory())
@@ -240,8 +353,23 @@ namespace docdj
 
     void DeckComponent::loadFile (const juce::File& file)
     {
+        if (refuseIfPlaying())
+            return;
+
         manager.setLastBrowseFolder (file.getParentDirectory());
         deck.load (file);
+    }
+
+    bool DeckComponent::refuseIfPlaying()
+    {
+        // En plein mix, un clic de trop ne doit pas couper le morceau qui passe.
+        if (! engine.getDeckState (deck.getIndex()).playing)
+            return false;
+
+        notice = fr ("Le ") + deck.getName() + fr (" joue : mettez-le en pause pour changer de morceau.");
+        noticeUntil = juce::Time::getMillisecondCounter() + 4000;
+        repaint();
+        return true;
     }
 
     void DeckComponent::deckChanged (Deck&)
@@ -252,7 +380,31 @@ namespace docdj
 
     void DeckComponent::timerCallback()
     {
-        repaint();
+        const auto previous = playback;
+        playback = engine.getDeckState (deck.getIndex());
+
+        const bool atCue = playback.hasTrack && std::abs (playback.position - playback.cuePoint) < 0.02;
+        playButton.setShowsPause (playback.playing);
+        playButton.setLit (playback.playing);
+        cueButton.setLit (atCue && ! playback.playing);
+
+        const bool canPlay = playback.hasTrack;
+        playButton.setEnabled (canPlay);
+        cueButton.setEnabled (canPlay);
+        ejectButton.setEnabled (deck.getState() != Deck::State::empty && ! playback.playing);
+
+        if (deck.getState() == Deck::State::loading
+            || std::abs (previous.position - playback.position) > 1.0e-4
+            || previous.playing != playback.playing
+            || std::abs (previous.cuePoint - playback.cuePoint) > 1.0e-4
+            || previous.hasTrack != playback.hasTrack
+            || (notice.isNotEmpty() && juce::Time::getMillisecondCounter() >= noticeUntil))
+        {
+            if (juce::Time::getMillisecondCounter() >= noticeUntil)
+                notice.clear();
+
+            repaint();
+        }
     }
 
     void DeckComponent::updateControls()
@@ -262,11 +414,9 @@ namespace docdj
         ejectButton.setEnabled (state != Deck::State::empty);
         ejectButton.setButtonText (state == Deck::State::loading ? fr ("Annuler") : fr ("Éjecter"));
 
-        // La barre d'avancement se redessine pendant le chargement seulement.
-        if (state == Deck::State::loading)
-            startTimerHz (20);
-        else
-            stopTimer();
+        const bool loaded = state == Deck::State::loaded;
+        cueButton.setVisible (loaded);
+        playButton.setVisible (loaded);
 
         switch (state)
         {

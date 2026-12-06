@@ -2,8 +2,8 @@
 # Copyright (C) 2026 DOC ART
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Projet principal. Etape 4 : les deux decks (chargement d'un morceau en
-# memoire, en arriere-plan), sur macOS et Windows.
+# Projet principal : logiciel DJ pour macOS et Windows, construit etape par
+# etape (voir docs/ROADMAP.md).
 
 cmake_minimum_required(VERSION 3.22)
 
@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Version minimale de macOS")
 
 project(DocDJStudio
-    VERSION 0.3.0
+    VERSION 0.4.0
     DESCRIPTION "DOC DJ STUDIO, logiciel DJ personnel"
     HOMEPAGE_URL "https://github.com/davmsd5-creator/Doc-DJ-Studio"
     LANGUAGES C CXX)
@@ -20,7 +20,7 @@ project(DocDJStudio
 set(DOCDJ_PRODUCT_NAME "DOC DJ STUDIO")
 set(DOCDJ_COMPANY_NAME "DOC ART")
 set(DOCDJ_BUNDLE_ID "com.docart.docdjstudio")
-set(DOCDJ_MILESTONE "Étape 4")
+set(DOCDJ_MILESTONE "Étape 5")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -51,6 +51,8 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/AudioRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/AudioStatus.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/AudioEngine.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/TrackHandOff.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckEngine/DeckPlayer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Settings/AppSettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckManager/LoadedTrack.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckManager/TrackDecoder.cpp
@@ -66,6 +68,7 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/FrenchTranslations.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/AudioSettingsComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/DeckComponent.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/TransportButton.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MainComponent.cpp)
 
 target_include_directories(DocDJShared INTERFACE
@@ -97,7 +100,8 @@ juce_add_gui_app(DocDJStudio
 
 target_sources(DocDJStudio PRIVATE
     src/App/Main.cpp
-    src/App/MainWindow.cpp)
+    src/App/MainWindow.cpp
+    src/App/DeckAudioLink.cpp)
 
 target_link_libraries(DocDJStudio PRIVATE DocDJShared)
 

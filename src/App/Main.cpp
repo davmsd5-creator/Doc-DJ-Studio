@@ -6,6 +6,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "App/DeckAudioLink.h"
 #include "App/MainWindow.h"
 #include "AudioEngine/AudioEngine.h"
 #include "Core/BuildInfo.h"
@@ -40,8 +41,9 @@ namespace docdj
             audioEngine->initialise (savedAudioState.get());
             audioEngine->getDeviceManager().addChangeListener (this);
 
-            // Les decks et leur chargement en arrière-plan (étape 4).
+            // Les decks et leur chargement en arrière-plan (étape 4), reliés au moteur audio (étape 5).
             deckManager = std::make_unique<DeckManager>();
+            deckAudioLink = std::make_unique<DeckAudioLink> (*deckManager, *audioEngine);
 
             mainWindow = std::make_unique<MainWindow> (getApplicationName(), *audioEngine, *deckManager);
         }
@@ -55,6 +57,7 @@ namespace docdj
             // (les chargements en cours sont annulés), le moteur audio, les réglages, et enfin
             // les traductions et l'apparence.
             mainWindow = nullptr;
+            deckAudioLink = nullptr;
             deckManager = nullptr;
 
             if (audioEngine != nullptr)
@@ -107,6 +110,7 @@ namespace docdj
         std::unique_ptr<AppSettings> settings;
         std::unique_ptr<AudioEngine> audioEngine;
         std::unique_ptr<DeckManager> deckManager;
+        std::unique_ptr<DeckAudioLink> deckAudioLink;
         std::unique_ptr<MainWindow> mainWindow;
     };
 }

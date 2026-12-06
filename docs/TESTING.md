@@ -44,12 +44,32 @@ Depuis l'étape 4 (decks) :
 - decks : chargement en arrière-plan, échec avec message, nouveau chargement qui remplace l'ancien,
   éjection pendant le chargement, fermeture pendant un chargement sans plantage.
 
+Depuis l'étape 5 (lecture) :
+
+- lecture à l'identique quand le morceau et la carte son ont la même fréquence ;
+- note conservée d'un morceau à 44,1 kHz sur une carte à 48 kHz ;
+- pause et reprise au même endroit, sans clic ; sauts en pleine lecture en fondu enchaîné ;
+- CUE façon CDJ (écoute tant qu'on appuie, retour au point CUE, PLAY pendant l'écoute) ;
+- arrêt en fin de morceau ; deck vide silencieux ;
+- un morceau remplacé n'est libéré qu'après que le thread audio l'a lâché ;
+- aucune allocation mémoire avec deux decks en lecture, sauts et CUE compris.
+
 ## Test de bout en bout sous Linux (machine de développement)
 
 La sortie ALSA de l'application est envoyée dans un fichier, puis analysée : niveau, fréquence,
 silence avant et après, plus grand saut entre deux échantillons. Ce test vérifie toute la chaîne
 (fenêtre Settings, bouton, file de commandes, thread audio, pilote), mais pas CoreAudio ni WASAPI :
 le test à l'oreille sur Mac et sur PC reste nécessaire.
+
+## Test manuel de l'étape 5
+
+1. Charger un morceau, cliquer **PLAY** : le son sort, le temps avance, la barre se remplit.
+2. **PLAY** à nouveau : pause, sans clic. Encore : reprise au même endroit.
+3. En pause, appuyer sur **CUE** : le point CUE (repère orange) se pose ici ; maintenir CUE fait écouter,
+   relâcher revient au point CUE.
+4. En lecture, **CUE** revient au point CUE et met en pause.
+5. Cliquer sur la barre de position : la lecture saute à cet endroit, sans clic.
+6. Pendant la lecture, **Charger…** et **Éjecter** sont refusés avec un message.
 
 ## Test manuel de l'étape 4
 

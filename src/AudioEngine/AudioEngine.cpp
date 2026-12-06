@@ -6,6 +6,8 @@
 
 namespace docdj
 {
+    AudioEngine::AudioEngine() = default;
+
     AudioEngine::~AudioEngine()
     {
         shutdown();
@@ -21,6 +23,9 @@ namespace docdj
         deviceManager.addAudioCallback (this);
         isInitialised = true;
 
+        // Libère régulièrement les morceaux que le thread audio ne lit plus.
+        startTimerHz (4);
+
         return openError;
     }
 
@@ -29,28 +34,51 @@ namespace docdj
         if (! isInitialised)
             return;
 
+        stopTimer();
         fadeOutBeforeClosing();
 
         deviceManager.removeAudioCallback (this);
         deviceManager.closeAudioDevice();
         isInitialised = false;
+
+        handOff.releaseAllAtShutdown();
     }
 
     void AudioEngine::fadeOutBeforeClosing()
     {
         // Fermer la sortie en plein son ferait un clic : on demande l'arrêt du son de test
-        // et on laisse le thread audio finir son fondu (10 ms), 200 ms au plus.
-        if (! renderer.isTestToneAudible())
+        // et des decks, et on laisse le thread audio finir ses fondus (200 ms au plus).
+        bool anythingAudible = renderer.isTestToneAudible();
+
+        for (int deck = 0; deck < kMaxDecks; ++deck)
+            anythingAudible = anythingAudible || renderer.getDeckFeedback (deck).playing.load();
+
+        if (! anythingAudible)
             return;
 
         renderer.post (AudioCommand::testTone (false));
 
+        for (int deck = 0; deck < kMaxDecks; ++deck)
+            renderer.post (AudioCommand::forDeck (AudioCommand::Type::setPlaying, deck, 0.0));
+
         const auto deadline = juce::Time::getMillisecondCounter() + 200;
 
-        while (renderer.isTestToneAudible() && juce::Time::getMillisecondCounter() < deadline)
+        auto stillAudible = [this]
+        {
+            if (renderer.isTestToneAudible())
+                return true;
+
+            for (int deck = 0; deck < kMaxDecks; ++deck)
+                if (renderer.getDeckFeedback (deck).playing.load())
+                    return true;
+
+            return false;
+        };
+
+        while (stillAudible() && juce::Time::getMillisecondCounter() < deadline)
             juce::Thread::sleep (5);
 
-        // Le dernier bloc (fin du fondu) doit encore sortir de la carte son.
+        // Le dernier bloc (fin des fondus) doit encore sortir de la carte son.
         juce::Thread::sleep (30);
     }
 
@@ -87,6 +115,56 @@ namespace docdj
         }
 
         return status;
+    }
+
+    //==============================================================================
+    void AudioEngine::setDeckTrack (int deck, std::shared_ptr<const LoadedTrack> track)
+    {
+        handOff.setTrack (deck, std::move (track));
+    }
+
+    bool AudioEngine::postDeckCommand (AudioCommand::Type type, int deck, double value)
+    {
+        return renderer.post (AudioCommand::forDeck (type, deck, value));
+    }
+
+    void AudioEngine::deckPlayPause (int deck)                 { postDeckCommand (AudioCommand::Type::playPause, deck); }
+    void AudioEngine::deckSetPlaying (int deck, bool play)     { postDeckCommand (AudioCommand::Type::setPlaying, deck, play ? 1.0 : 0.0); }
+    void AudioEngine::deckCue (int deck, bool pressed)         { postDeckCommand (pressed ? AudioCommand::Type::cueDown : AudioCommand::Type::cueUp, deck); }
+
+    void AudioEngine::deckSeek (int deck, double seconds)
+    {
+        if (const auto& track = handOff.getTrack (deck))
+            postDeckCommand (AudioCommand::Type::seek, deck, seconds * track->info.sampleRate);
+    }
+
+    DeckPlaybackState AudioEngine::getDeckState (int deck) const
+    {
+        DeckPlaybackState state;
+        const auto& track = handOff.getTrack (deck);
+
+        if (track == nullptr)
+            return state;
+
+        const auto sampleRate = track->info.sampleRate;
+        state.length = track->info.getDurationSeconds();
+
+        // Tant que le thread audio n'a pas reçu ce morceau, ses infos de lecture concernent l'ancien.
+        const auto& feedback = renderer.getDeckFeedback (deck);
+
+        if (feedback.trackNumber.load (std::memory_order_acquire) != handOff.getNumber (deck))
+            return state;
+
+        state.hasTrack = true;
+        state.playing = feedback.playing.load();
+        state.position = feedback.position.load() / sampleRate;
+        state.cuePoint = feedback.cuePoint.load() / sampleRate;
+        return state;
+    }
+
+    void AudioEngine::timerCallback()
+    {
+        handOff.update();
     }
 
     //==============================================================================

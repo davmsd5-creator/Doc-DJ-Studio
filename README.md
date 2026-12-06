@@ -4,8 +4,7 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 
 [![Compilation](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml/badge.svg)](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml)
 
-> **État : étape 4 (en validation).** L'application ouvre la sortie audio et charge un morceau sur chacun
-> des deux decks ; la lecture arrive à l'étape 5 de la [feuille de route](docs/ROADMAP.md). Rien n'est
+> **État : en développement (étape par étape, voir la [feuille de route](docs/ROADMAP.md)).** Rien n'est
 > simulé : chaque zone pas encore développée affiche « À venir ».
 
 ## Télécharger
@@ -29,8 +28,9 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 - **Sortie audio** (étape 3) : ouverte au lancement, choisie dans **Settings** (pilote, sortie, canaux,
   fréquence, tampon) et gardée d'un lancement à l'autre.
 - **Son de test** (étape 3) : un « la » à −18 dBFS pour vérifier que le son sort bien.
-- **Decks A et B** (étape 4) : chargement d'un morceau par bouton ou glisser-déposer, décodé en mémoire en
-  arrière-plan ; MP3, WAV, AIFF, FLAC, OGG, Opus (et M4A sur Mac). Pas encore de lecture.
+- **Decks A et B** (étapes 4 et 5) : chargement d'un morceau par bouton ou glisser-déposer, décodé en mémoire
+  en arrière-plan ; MP3, WAV, AIFF, FLAC, OGG, Opus (et M4A sur Mac). PLAY/PAUSE, CUE façon CDJ, temps
+  écoulé et restant, barre de position.
 - **Barre d'état** : version, système, et l'état réel de la sortie audio (fréquence, tampon, latence,
   charge, décrochages).
 

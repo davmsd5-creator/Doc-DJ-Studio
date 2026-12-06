@@ -15,7 +15,8 @@ target_sources(DocDJTests PRIVATE
     unit/AudioTests.cpp
     unit/SettingsTests.cpp
     unit/DecoderTests.cpp
-    unit/DeckTests.cpp)
+    unit/DeckTests.cpp
+    unit/DeckPlayerTests.cpp)
 
 # Fichiers audio de test (petits, generes pour l'occasion : voir data/README.md).
 target_compile_definitions(DocDJTests PRIVATE

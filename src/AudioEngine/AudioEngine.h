@@ -8,18 +8,30 @@
 
 #include "AudioEngine/AudioRenderer.h"
 #include "AudioEngine/AudioStatus.h"
+#include "AudioEngine/TrackHandOff.h"
 
 namespace docdj
 {
+    /** État d'un deck tel que le thread audio le voit, pour l'affichage. */
+    struct DeckPlaybackState
+    {
+        bool hasTrack = false;    // le thread audio a reçu le morceau du deck
+        bool playing = false;
+        double position = 0.0;    // en secondes
+        double cuePoint = 0.0;    // en secondes
+        double length = 0.0;      // en secondes
+    };
+
     /** Moteur audio : ouvre la sortie audio et y envoie le travail du thread audio.
 
-        À l'étape 3, il joue du silence, ou le son de test à la demande.
-        Toutes les méthodes publiques s'appellent depuis le thread de l'interface.
+        Il joue les decks (étape 5) et le son de test. Toutes les méthodes publiques
+        s'appellent depuis le thread de l'interface.
     */
-    class AudioEngine final : private juce::AudioIODeviceCallback
+    class AudioEngine final : private juce::AudioIODeviceCallback,
+                              private juce::Timer
     {
     public:
-        AudioEngine() = default;
+        AudioEngine();
         ~AudioEngine() override;
 
         /** Ouvre la sortie audio : celle enregistrée si elle est branchée, sinon celle
@@ -45,6 +57,21 @@ namespace docdj
 
         AudioStatus getStatus() const;
 
+        //==============================================================================
+        // Decks (étape 5)
+
+        /** Le deck doit jouer ce morceau (nullptr : plus de morceau). */
+        void setDeckTrack (int deck, std::shared_ptr<const LoadedTrack> track);
+
+        void deckPlayPause (int deck);
+        void deckSetPlaying (int deck, bool shouldPlay);
+        void deckCue (int deck, bool pressed);
+
+        /** Va à une position du morceau, en secondes. */
+        void deckSeek (int deck, double seconds);
+
+        DeckPlaybackState getDeckState (int deck) const;
+
     private:
         void audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
                                                int numInputChannels,
@@ -55,10 +82,13 @@ namespace docdj
         void audioDeviceAboutToStart (juce::AudioIODevice* device) override;
         void audioDeviceStopped() override;
 
+        void timerCallback() override;
         void fadeOutBeforeClosing();
+        bool postDeckCommand (AudioCommand::Type type, int deck, double value = 0.0);
 
         juce::AudioDeviceManager deviceManager;
         AudioRenderer renderer;
+        TrackHandOff handOff { renderer };
         juce::String openError;
         bool isInitialised = false;
 

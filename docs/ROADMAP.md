@@ -7,8 +7,8 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 1 | Création du projet JUCE / CMake | Fait (v0.1.0) |
 | 2 | Configuration Windows et macOS (compilation automatique) | Fait (v0.1.0) |
 | 3 | Premier moteur audio fonctionnel | Fait (v0.2.0) |
-| 4 | Création des deux decks (chargement d'un morceau) | En validation (v0.3.0) |
-| 5 | Lecture de fichiers audio | À venir |
+| 4 | Création des deux decks (chargement d'un morceau) | Fait (v0.3.0) |
+| 5 | Lecture de fichiers audio (PLAY, CUE, position) | Fait (v0.4.0) |
 | 6 | Mixer et routage audio | À venir |
 | 7 | Sortie Master et préécoute casque | À venir |
 | 8 | Manual BPM Input | À venir |
@@ -50,7 +50,7 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 - [x] Test de DOC ART sur son Mac : le DDJ-FLX10 est détecté et utilisé comme sortie, le son de test fonctionne.
 - [ ] Windows sur un vrai PC : à tester dès que possible.
 
-## Étape 4 : les deux decks (en validation)
+## Étape 4 : les deux decks
 
 - [x] Charger un morceau sur le Deck A et le Deck B (bouton ou glisser-déposer).
 - [x] Décodage en arrière-plan avec avancement, Annuler, Éjecter.
@@ -58,5 +58,20 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 - [x] Messages clairs en cas d'erreur.
 - [x] 4 emplacements de decks prévus, 2 utilisés.
 - [x] Tests automatiques du décodage et des decks.
-- [ ] GitHub Actions vert sur macOS et Windows.
+- [x] GitHub Actions vert sur macOS et Windows.
 - [ ] DOC ART charge ses propres morceaux (MP3, WAV, FLAC, M4A) sur son Mac, par le bouton et par glisser-déposer.
+
+## Méthode à partir de l'étape 5
+
+À la demande de DOC ART (6 décembre 2026), les étapes 5 à 21 sont développées à la suite, sans
+validation entre chaque étape ; les corrections se feront ensemble à la fin. Chaque étape reste
+compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Windows) avant la suivante.
+
+## Étape 5 : lecture
+
+- [x] PLAY/PAUSE, CUE façon CDJ, temps écoulé et restant, barre de position cliquable.
+- [x] Sans clic (fondus), à toute fréquence de carte son.
+- [x] Pas de chargement ni d'éjection sur un deck qui joue.
+- [x] Tests automatiques, dont aucune allocation dans le rendu.
+- [x] Chaîne complète vérifiée sous Linux (son enregistré et analysé).
+- [ ] Écoute par DOC ART sur son Mac et le DDJ-FLX10.

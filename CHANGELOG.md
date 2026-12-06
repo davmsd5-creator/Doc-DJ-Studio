@@ -2,7 +2,30 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
-## [0.3.0] - Étape 4 : les deux decks (en cours de validation)
+## [0.4.0] - Étape 5 : lecture des morceaux
+
+### Ajouté
+
+- Lecture sur les decks A et B : **PLAY/PAUSE** et **CUE** comme sur une platine CDJ (en lecture, CUE
+  revient au point CUE et met en pause ; à l'arrêt, CUE pose le point CUE et fait écouter tant qu'on
+  appuie ; PLAY pendant l'écoute continue la lecture).
+- Temps écoulé et restant (en rouge dans les 30 dernières secondes), barre de position : cliquer ou
+  glisser pour se déplacer, repère orange du point CUE.
+- Lecture à n'importe quelle fréquence de carte son (interpolation cubique), sans clic : fondus de
+  4 ms au départ et à l'arrêt, fondu enchaîné quand on saute en pleine lecture, fondu à la fermeture.
+- Sécurité : on ne peut ni charger ni éjecter un morceau sur un deck qui joue.
+- Remise des morceaux au thread audio sans verrou ; un morceau remplacé n'est libéré qu'une fois que
+  le thread audio ne le lit plus.
+- Tests : lecture à l'identique, changement de fréquence (44,1 → 48 kHz), pause/reprise sans clic,
+  comportement du CUE, sauts en fondu, fin du morceau, libération des morceaux, aucune allocation
+  avec deux decks en lecture.
+
+### Vérifié
+
+- Linux : morceau MP3 joué de bout en bout et enregistré à la sortie (220 Hz à gauche, 330 Hz à droite,
+  comme dans le fichier), CUE et saut par la barre de position, aucun clic mesuré.
+
+## [0.3.0] - Étape 4 : les deux decks
 
 ### Ajouté
 
