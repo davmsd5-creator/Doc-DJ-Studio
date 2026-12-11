@@ -31,6 +31,14 @@ namespace docdj
         return state == State::loaded ? 1.0f : 0.0f;
     }
 
+    void Deck::setKey (const juce::String& newKey)
+    {
+        if (newKey == key)
+            return;
+        key = newKey;
+        listeners.call ([this] (Listener& l) { l.deckChanged (*this); });
+    }
+
     void Deck::load (const juce::File& fileToLoad)
     {
         cancelLoading();
@@ -49,6 +57,7 @@ namespace docdj
                 deck->finishLoading (number, std::move (result));
         });
 
+        key.clear();
         setState (State::loading);
     }
 
@@ -60,6 +69,7 @@ namespace docdj
         track.reset();
         file = juce::File();
         errorMessage.clear();
+        key.clear();
         setState (State::empty);
     }
 

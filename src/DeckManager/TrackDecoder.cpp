@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "DeckManager/TrackDecoder.h"
+
+#include "MusicLibrary/TagReader.h"
 #include "Core/Formatting.h"
 #include "Core/Text.h"
 
@@ -99,7 +101,11 @@ namespace docdj
 
         auto& info = track->info;
         info.file = file;
-        info.title = file.getFileNameWithoutExtension();
+        const auto tags = readTags (file);
+        info.title = tags.title;
+        info.artist = tags.artist;
+        info.album = tags.album;
+        info.genre = tags.genre;
         info.formatLabel = extension.toUpperCase();
         info.sampleRate = sampleRate;
         info.sourceChannels = (int) reader->numChannels;

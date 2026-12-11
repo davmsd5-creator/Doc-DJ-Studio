@@ -59,6 +59,10 @@ namespace docdj
 
         const juce::String& getErrorMessage() const noexcept { return errorMessage; }
 
+        /** Tonalité du morceau (bibliothèque ou analyse), « 8A · Am ». Vide si inconnue. */
+        const juce::String& getKey() const noexcept { return key; }
+        void setKey (const juce::String& newKey);
+
         /** Charge un fichier. Le morceau précédent est retiré tout de suite, et un
             chargement déjà en cours sur ce deck est annulé. */
         void load (const juce::File& fileToLoad);
@@ -83,6 +87,7 @@ namespace docdj
         std::shared_ptr<TrackLoadingService::Ticket> ticket;
         std::uint64_t loadNumber = 0;   // un résultat qui n'a pas le dernier numéro est ignoré
         juce::String errorMessage;
+        juce::String key;
         juce::ListenerList<Listener> listeners;
 
         JUCE_DECLARE_WEAK_REFERENCEABLE (Deck)

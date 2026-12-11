@@ -15,8 +15,8 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 9 | External Master Clock | Fait (v0.6.0) |
 | 10 | Synchronisation et alignement de phase (avec Key Lock) | Fait (v0.6.0) |
 | 11 | Interface graphique (waveforms, jog façon Serato, dessin original) | Fait (v0.6.0) |
-| 12 | Bibliothèque musicale | À venir |
-| 13 | Analyse BPM et Beatgrid | À venir |
+| 12 | Bibliothèque musicale | Fait (v0.7.0) |
+| 13 | Analyse BPM et Beatgrid | Fait (v0.7.0) |
 | 14 | Stems Engine | À venir |
 | 15 | Stems Pads | À venir |
 | 16 | Stem Mixer | À venir |
@@ -102,3 +102,19 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
       (note gardée, son calé sur la position), hot cues, boucles (avec et sans Key Lock), jog,
       waveform, aucune allocation dans le rendu.
 - [ ] Essai par DOC ART sur son Mac.
+
+## Étapes 12 et 13 : bibliothèque et analyse
+
+- [x] Bibliothèque SQLite (dans le dossier de l'application) : import de dossiers et de morceaux
+      (bouton ou glisser-déposer), tags lus avec TagLib, recherche, tri par colonne.
+- [x] Historique (morceaux joués), playlists (créer, renommer, supprimer, ajouter, retirer).
+- [x] Charger un morceau : double-clic (premier deck à l'arrêt), menu, ou glisser vers un deck.
+- [x] Un morceau chargé entre dans la bibliothèque ; sa grille, sa tonalité et ses hot cues reviennent
+      au prochain chargement ; les hot cues et la grille modifiés sont enregistrés.
+- [x] Analyse en arrière-plan : BPM au 0,01 près, grille (le 1er temps), tonalité (notation Camelot).
+      Un morceau chargé sur un deck passe en priorité ; un BPM saisi à la main n'est pas écrasé.
+- [x] Bibliothèque agrandie (bouton ⤢) à la place des decks.
+- [x] Tests : base (ajout, mise à jour, recherche, tri, analyse, hot cues, historique, playlists,
+      retrait), tags, import d'un dossier ; analyse sur des morceaux de synthèse (5 tempos de 93,5 à 174 BPM,
+      un motif piège avec basse en impulsions, La mineur, Ré majeur).
+- [ ] Essai par DOC ART avec sa propre musique (précision du BPM et de la grille sur de vrais morceaux).

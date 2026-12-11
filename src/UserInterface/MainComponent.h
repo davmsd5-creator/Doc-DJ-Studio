@@ -9,7 +9,9 @@
 #include "AudioEngine/AudioEngine.h"
 #include "DeckManager/DeckManager.h"
 #include "UserInterface/AudioSettingsComponent.h"
+#include "UserInterface/AppServices.h"
 #include "UserInterface/BpmPanel.h"
+#include "UserInterface/LibraryComponent.h"
 #include "UserInterface/DeckComponent.h"
 #include "UserInterface/WaveformView.h"
 #include "UserInterface/MixerComponent.h"
@@ -28,7 +30,7 @@ namespace docdj
                                   public juce::DragAndDropContainer
     {
     public:
-        MainComponent (AudioEngine& engine, DeckManager& deckManager);
+        explicit MainComponent (AppServices& services);
         ~MainComponent() override;
 
         void paint (juce::Graphics&) override;
@@ -46,7 +48,8 @@ namespace docdj
         DeckComponent deckA;
         MixerComponent mixer;
         DeckComponent deckB;
-        PlaceholderPanel library;
+        LibraryComponent library;
+        bool libraryExpanded = false;
         BpmPanel bpmPanel;
         PlaceholderPanel stemsPanel, effects, sampler;
         StatusBar statusBar;

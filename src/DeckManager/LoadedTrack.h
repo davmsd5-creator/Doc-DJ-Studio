@@ -16,7 +16,6 @@ namespace docdj
         juce::File file;
         juce::String title;             // nom du fichier sans l'extension (les tags arrivent à l'étape 12)
         juce::String artist, album, genre;   // tags du fichier (bibliothèque, étape 12)
-        juce::String key;                   // tonalité (analyse, étape 13), ex. « 8A · Am »
         juce::String formatLabel;       // MP3, WAV, FLAC... (l'extension en majuscules)
         double sampleRate = 0.0;        // fréquence du fichier, en Hz
         int sourceChannels = 0;         // canaux du fichier : 1 = mono, 2 = stéréo

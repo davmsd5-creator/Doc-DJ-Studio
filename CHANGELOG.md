@@ -2,6 +2,22 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [0.7.0] - Étapes 12 et 13 : bibliothèque musicale et analyse
+
+### Ajouté
+
+- **Bibliothèque** (en bas de l'écran) : « Importer… » ajoute des dossiers entiers (sous-dossiers compris)
+  ou des morceaux ; on peut aussi les glisser dessus. Titre, artiste, album et genre viennent des tags.
+- Recherche sur plusieurs mots (titre, artiste, album, genre, tonalité), tri en cliquant sur les colonnes
+  (Titre, Artiste, BPM, Tonalité, Durée, Genre, Lectures).
+- **Historique** des morceaux joués et **playlists** (clic droit sur un morceau : ajouter à une playlist).
+- Double-clic sur un morceau : chargé sur le premier deck à l'arrêt. On peut aussi le glisser sur un deck.
+- **Analyse** automatique en arrière-plan : BPM (0,01 près), grille des temps et tonalité (Camelot, ex. 8A · Am).
+  Les morceaux importés sont analysés un par un ; celui qu'on charge sur un deck passe en premier.
+- Le deck retrouve la grille, la tonalité et les hot cues d'un morceau déjà joué ; ce qu'on modifie
+  (hot cues, BPM, grille) est enregistré.
+- Bouton ⤢ : bibliothèque agrandie.
+
 ## [0.6.0] - Étapes 8 à 11 : tempo, horloge Master, SYNC, Key Lock, waveforms et jog
 
 ### Ajouté

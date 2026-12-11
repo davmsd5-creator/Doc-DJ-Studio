@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "UserInterface/AppServices.h"
+
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "AudioEngine/AudioEngine.h"
@@ -15,7 +17,7 @@ namespace docdj
     class MainWindow final : public juce::DocumentWindow
     {
     public:
-        MainWindow (const juce::String& name, AudioEngine& engine, DeckManager& deckManager);
+        MainWindow (const juce::String& name, AppServices& services);
 
         void closeButtonPressed() override;
 

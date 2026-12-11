@@ -35,3 +35,21 @@ FetchContent_Declare(signalsmith-stretch
     GIT_SUBMODULES ""
     GIT_PROGRESS   TRUE)
 FetchContent_MakeAvailable(signalsmith-stretch)
+
+# Bibliotheque musicale (etape 12) : SQLite. Celle du systeme sous macOS et Linux ;
+# sous Windows, winsqlite3, fournie avec Windows 10 et son SDK (rien a telecharger).
+if (NOT WIN32)
+    find_package(SQLite3 REQUIRED)
+endif()
+
+# Tags des morceaux (etape 12) : TagLib 2 (LGPL 2.1 / MPL 1.1), bibliotheque statique,
+# sans zlib ni liaisons C. utfcpp arrive avec, en sous-module.
+set(BUILD_BINDINGS OFF CACHE BOOL "" FORCE)
+set(WITH_ZLIB OFF CACHE BOOL "" FORCE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(taglib
+    GIT_REPOSITORY https://github.com/taglib/taglib.git
+    GIT_TAG        v2.0.2
+    GIT_SHALLOW    TRUE
+    GIT_PROGRESS   TRUE)
+FetchContent_MakeAvailable(taglib)

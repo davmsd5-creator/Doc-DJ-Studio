@@ -155,3 +155,17 @@ le test à l'oreille sur Mac et sur PC reste nécessaire.
   boucle avec Key Lock, jog (main posée, scratch d'un dixième de tour = 0,18 s, reprise, nudge) ;
 - waveform : chaque bande reçoit sa fréquence ;
 - aucune allocation dans le rendu avec SYNC, Key Lock, boucles, hot cues et scratch en même temps.
+
+## Étapes 12 et 13
+
+- bibliothèque (base SQLite temporaire) : ajout de 3 morceaux, nouvel ajout qui met à jour sans doubler,
+  recherche sur plusieurs mots, tri par BPM, analyse enregistrée, hot cues relus à l'identique,
+  grille modifiée sans perdre la tonalité ; historique (3 lectures), playlist (ordre d'ajout, pas de doublon,
+  renommer, retirer), retrait d'un morceau (il sort aussi des playlists et de l'historique) ;
+- tags : titre et artiste d'un WAV écrit avec ses infos, nom du fichier sinon, durée ;
+- import : 3 fichiers audio trouvés dans un dossier et un sous-dossier, le fichier texte ignoré ;
+- analyse : 128, 100, 93,5, 120 et 174 BPM (174 peut sortir à 87, demi-tempo) au 0,02 près et 1er temps
+  à moins de 15 ms ; motif avec basse en impulsions et charleston (124, 120, 98, 112 BPM) ;
+  La mineur → 8A · Am, Ré majeur → 10B · D ; morceau trop court ou analyse annulée : pas de résultat.
+- vérifié dans l'application (Linux, sans carte son) : deux morceaux chargés au lancement entrent dans la
+  bibliothèque, analysés à 124,00 et 120,00 BPM, 8A · Am et 6A · Gm.

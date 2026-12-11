@@ -7,6 +7,8 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "App/DeckAudioLink.h"
+#include "App/LibraryDeckLink.h"
+#include "MusicLibrary/LibraryScanner.h"
 #include "App/MainWindow.h"
 #include "AudioEngine/AudioEngine.h"
 #include "Core/BuildInfo.h"
@@ -46,7 +48,34 @@ namespace docdj
             deckManager = std::make_unique<DeckManager>();
             deckAudioLink = std::make_unique<DeckAudioLink> (*deckManager, *audioEngine);
 
-            mainWindow = std::make_unique<MainWindow> (getApplicationName(), *audioEngine, *deckManager);
+            // Bibliothèque (étape 12) et analyse (étape 13), reliées aux decks.
+            library = std::make_unique<MusicLibrary>();
+            if (! library->open (MusicLibrary::getDefaultFile()))
+                DBG ("Bibliotheque indisponible : " << library->getLastError());
+            juce::StringArray extensions;
+            for (auto* format : deckManager->getFormats())
+                extensions.addArray (format->getFileExtensions());
+            scanner = std::make_unique<LibraryScanner> (*library, extensions);
+            analysis = std::make_unique<AnalysisService> (deckManager->getFormats());
+            libraryDeckLink = std::make_unique<LibraryDeckLink> (*deckManager, *audioEngine, *library, *analysis);
+            analysis->onAnalysed = [this] (const juce::File& file, const AnalysisResult& result)
+            {
+                libraryDeckLink->analysed (file, result);
+            };
+            scanner->onFinished = [this] (const juce::Array<juce::File>& added)
+            {
+                for (const auto& file : added)
+                    if (const auto record = library->getTrack (file); record.has_value() && ! record->analyzed)
+                        analysis->analyse (file);
+            };
+
+            services.engine = audioEngine.get();
+            services.decks = deckManager.get();
+            services.library = library->isOpen() ? library.get() : nullptr;
+            services.scanner = scanner.get();
+            services.analysis = analysis.get();
+
+            mainWindow = std::make_unique<MainWindow> (getApplicationName(), services);
             loadFilesFrom (commandLine);
         }
 
@@ -80,6 +109,10 @@ namespace docdj
             // (les chargements en cours sont annulés), le moteur audio, les réglages, et enfin
             // les traductions et l'apparence.
             mainWindow = nullptr;
+            libraryDeckLink = nullptr;
+            analysis = nullptr;
+            scanner = nullptr;
+            library = nullptr;
             deckAudioLink = nullptr;
             deckManager = nullptr;
 
@@ -129,6 +162,11 @@ namespace docdj
         std::unique_ptr<AudioEngine> audioEngine;
         std::unique_ptr<DeckManager> deckManager;
         std::unique_ptr<DeckAudioLink> deckAudioLink;
+        std::unique_ptr<MusicLibrary> library;
+        std::unique_ptr<LibraryScanner> scanner;
+        std::unique_ptr<AnalysisService> analysis;
+        std::unique_ptr<LibraryDeckLink> libraryDeckLink;
+        AppServices services;
         std::unique_ptr<MainWindow> mainWindow;
     };
 }

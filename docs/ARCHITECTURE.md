@@ -168,3 +168,17 @@ d'état) et `Mixer` (volumes, crossfader, Master, protection, bus CUE et casque)
 - `DeckManager/Waveform` : crêtes des graves, médiums et aigus par tranche de 128 échantillons,
   calculées au chargement. `UserInterface` : `ScrollingWaveform`, `TrackOverview`, `JogWheel`,
   `BpmPanel`, `DeckComponent`.
+
+Étapes 12 et 13 :
+
+- `MusicLibrary/MusicLibrary` : base SQLite (`library.db` dans le dossier de l'application ; SQLite du système
+  sous macOS, `winsqlite3` de Windows), tables `tracks`, `playlists`, `playlist_tracks`, `history`.
+  Thread-safe (un verrou), jamais appelée depuis le thread audio.
+- `MusicLibrary/TagReader` (TagLib 2, LGPL/MPL, statique), `MusicLibrary/LibraryScanner` (import en arrière-plan,
+  par paquets de 100 dans une transaction).
+- `TrackAnalyzer/TrackAnalyzer` : flux spectral (graves renforcés), tempo par repliement des attaques sur
+  20 s puis sur tout le morceau, phase, tonalité (chromagramme + profils de Krumhansl) ;
+  `TrackAnalyzer/AnalysisService` : file d'analyse, un morceau à la fois, priorité basse.
+- `App/LibraryDeckLink` : relie decks, bibliothèque et analyse (remet grille et hot cues quand le thread
+  audio a le morceau, enregistre les changements, historique).
+- `UserInterface/AppServices` : ce que l'application prête à l'interface. `UserInterface/LibraryComponent`.

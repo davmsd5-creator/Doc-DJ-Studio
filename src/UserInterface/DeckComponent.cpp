@@ -188,8 +188,8 @@ namespace docdj
                     title = track->info.artist.isNotEmpty() ? track->info.artist + juce::String::fromUTF8 (" — ") + track->info.title
                                                              : track->info.title;
                     info = describeTrack (track->info);
-                    if (track->info.key.isNotEmpty())
-                        info << juce::String::fromUTF8 (" · ") << track->info.key;
+                    if (deck.getKey().isNotEmpty())
+                        info << juce::String::fromUTF8 (" · ") << deck.getKey();
                     if (playback.nativeBpm > 0.0)
                         info << juce::String::fromUTF8 (" · origine ") << ui::formatBpm (playback.nativeBpm) << " BPM";
                 }

@@ -9,11 +9,11 @@
 
 namespace docdj
 {
-    MainWindow::MainWindow (const juce::String& name, AudioEngine& engine, DeckManager& deckManager)
+    MainWindow::MainWindow (const juce::String& name, AppServices& services)
         : juce::DocumentWindow (name, theme::background, juce::DocumentWindow::allButtons)
     {
         setUsingNativeTitleBar (true);
-        setContentOwned (new MainComponent (engine, deckManager), true);
+        setContentOwned (new MainComponent (services), true);
         setResizable (true, true);
 
         // Taille minimale 1280 x 720, réduite si l'écran est plus petit.

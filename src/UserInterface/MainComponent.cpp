@@ -11,24 +11,33 @@
 
 namespace docdj
 {
-    MainComponent::MainComponent (AudioEngine& audioEngine, DeckManager& deckManager)
-        : engine     (audioEngine),
-          waveformA  (audioEngine, 0, theme::deckA),
-          waveformB  (audioEngine, 1, theme::deckB),
-          deckA      (deckManager.getDeck (0), deckManager, audioEngine, theme::deckA),
-          mixer      (audioEngine),
-          deckB      (deckManager.getDeck (1), deckManager, audioEngine, theme::deckB),
-          library    (fr ("BIBLIOTHÈQUE"), fr ("étape 12 : morceaux, recherche, playlists, historique"),
-                      theme::neutral),
-          bpmPanel   (audioEngine),
+    MainComponent::MainComponent (AppServices& services)
+        : engine     (*services.engine),
+          waveformA  (*services.engine, 0, theme::deckA),
+          waveformB  (*services.engine, 1, theme::deckB),
+          deckA      (services.decks->getDeck (0), *services.decks, *services.engine, theme::deckA),
+          mixer      (*services.engine),
+          deckB      (services.decks->getDeck (1), *services.decks, *services.engine, theme::deckB),
+          library    (services),
+          bpmPanel   (*services.engine),
           stemsPanel ("STEMS MIXER", fr ("étapes 14 à 16 : Vocals, Drums, Bass, Melody"),
                       theme::neutral),
           effects    ("EFFETS", fr ("étape 17 : Echo, Reverb, Flanger, Phaser, Filter, Delay"),
                       theme::neutral),
           sampler    ("SAMPLER", fr ("étape 17 bis"),
                       theme::neutral),
-          statusBar  (audioEngine)
+          statusBar  (*services.engine)
     {
+        library.loadOnDeck = [this] (int deck, const juce::File& file)
+        {
+            return (deck == 0 ? deckA : deckB).loadFile (file);
+        };
+        library.onToggleExpanded = [this]
+        {
+            libraryExpanded = ! libraryExpanded;
+            resized();
+        };
+
         topBar.onAboutClicked = [this] { showAboutWindow(); };
         topBar.onSettingsClicked = [this] { showAudioSettingsWindow(); };
         addAndMakeVisible (topBar);
@@ -74,6 +83,11 @@ namespace docdj
         mixer.setBounds (z.mixer);
         deckB.setBounds (z.deckB);
         library.setBounds (z.library);
+        // Bibliothèque agrandie : elle prend aussi la place des decks et du mixer.
+        for (auto* c : { (juce::Component*) &deckA, (juce::Component*) &mixer, (juce::Component*) &deckB })
+            c->setVisible (! libraryExpanded);
+        if (libraryExpanded)
+            library.setBounds (z.deckA.getUnion (z.deckB).getUnion (z.library));
         bpmPanel.setBounds (z.bpmPanel);
         stemsPanel.setBounds (z.stemsPanel);
         effects.setBounds (z.effects);

@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Version minimale de macOS")
 
 project(DocDJStudio
-    VERSION 0.6.0
+    VERSION 0.7.0
     DESCRIPTION "DOC DJ STUDIO, logiciel DJ personnel"
     HOMEPAGE_URL "https://github.com/davmsd5-creator/Doc-DJ-Studio"
     LANGUAGES C CXX)
@@ -20,7 +20,7 @@ project(DocDJStudio
 set(DOCDJ_PRODUCT_NAME "DOC DJ STUDIO")
 set(DOCDJ_COMPANY_NAME "DOC ART")
 set(DOCDJ_BUNDLE_ID "com.docart.docdjstudio")
-set(DOCDJ_MILESTONE "Étapes 8 à 11")
+set(DOCDJ_MILESTONE "Étapes 12 et 13")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -54,6 +54,11 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AudioEngine/TrackHandOff.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/BPMEngine/BpmMath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MasterClock/MasterClock.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TrackAnalyzer/TrackAnalyzer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TrackAnalyzer/AnalysisService.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/TagReader.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/MusicLibrary.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/LibraryScanner.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckEngine/DeckPlayer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Mixer/MixerParameters.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Mixer/ChannelStrip.cpp
@@ -79,6 +84,7 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/WaveformView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/JogWheel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/BpmPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/LibraryComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MainComponent.cpp)
 
 target_include_directories(DocDJShared INTERFACE
@@ -87,7 +93,19 @@ target_include_directories(DocDJShared INTERFACE
 
 target_compile_definitions(DocDJShared INTERFACE
     JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0)
+    JUCE_USE_CURL=0
+    TAGLIB_STATIC)
+
+# TagLib ne donne ses dossiers d'en-tetes qu'a l'installation : on les ajoute ici.
+target_include_directories(DocDJShared INTERFACE
+    ${taglib_SOURCE_DIR}/taglib
+    ${taglib_SOURCE_DIR}/taglib/toolkit)
+
+if (WIN32)
+    target_link_libraries(DocDJShared INTERFACE winsqlite3)
+else()
+    target_link_libraries(DocDJShared INTERFACE SQLite::SQLite3)
+endif()
 
 # juce_audio_utils apporte aussi juce_audio_devices (sorties audio), juce_audio_basics
 # et juce_data_structures (fichier de reglages).
@@ -95,6 +113,7 @@ target_link_libraries(DocDJShared INTERFACE
     juce::juce_audio_utils
     juce::juce_dsp
     signalsmith-stretch
+    tag
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags
     docdj_compiler_options)
@@ -113,7 +132,8 @@ juce_add_gui_app(DocDJStudio
 target_sources(DocDJStudio PRIVATE
     src/App/Main.cpp
     src/App/MainWindow.cpp
-    src/App/DeckAudioLink.cpp)
+    src/App/DeckAudioLink.cpp
+    src/App/LibraryDeckLink.cpp)
 
 target_link_libraries(DocDJStudio PRIVATE DocDJShared)
 
