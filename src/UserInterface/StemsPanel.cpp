@@ -233,9 +233,11 @@ namespace docdj
             part.removeFromTop (14);   // noms des stems
             auto buttons = part.removeFromBottom (20);
             const auto w = part.getWidth() / 4;
+            const bool flat = part.getHeight() < 44;   // peu de hauteur : niveaux à l'horizontale
             for (size_t i = 0; i < 4; ++i)
             {
-                s.levels[i].setBounds (part.removeFromLeft (w).reduced (w / 4, 0));
+                s.levels[i].setSliderStyle (flat ? juce::Slider::LinearHorizontal : juce::Slider::LinearVertical);
+                s.levels[i].setBounds (flat ? part.removeFromLeft (w).reduced (4, 0) : part.removeFromLeft (w).reduced (w / 4, 0));
                 auto cell = buttons.removeFromLeft (w).reduced (2, 0);
                 s.mutes[i].setBounds (cell.removeFromLeft (cell.getWidth() / 2).reduced (1, 0));
                 s.solos[i].setBounds (cell.reduced (1, 0));

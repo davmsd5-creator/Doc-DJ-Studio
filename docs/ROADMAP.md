@@ -26,6 +26,7 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 19 | Tests avec le Pioneer DDJ-FLX10 | Préréglage fait (v0.10.0), essai sur le contrôleur à faire |
 | 20 | Optimisation CPU et stabilité | Fait (v1.0.0) |
 | 21 | Versions Windows et macOS à partager | Fait (v1.0.0) |
+| V1.1 | Pads de performance, stems de qualité, sampler, routage des effets | Fait (v1.1.0), essais de DOC ART à faire |
 
 ## Jalon 1 (étapes 1 et 2) : validé le 5 décembre 2026
 
@@ -176,3 +177,24 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
 - [ ] Publication dans Releases : le tag v1.0.0 n'a pas pu être envoyé depuis la session de Claude ;
       DOC ART le crée depuis GitHub (Releases → Draft a new release → tag v1.0.0 sur main → Publish).
 - [ ] Essais de DOC ART (Mac, DDJ-FLX10, vraie musique), puis corrections.
+
+## Version 1.1 (feuille de route V1.1)
+
+- [x] Interface : waveforms en haut, decks sans pads, BPM modifiable près du jog, mixer central,
+      zone de pads par deck, effets sous le mixer, explorateur, bibliothèque, banque de samples.
+- [x] 4 onglets × 8 pads par deck (HOT CUES, STEMS, STEMS+FX, SAMPLER), voyants, pads déplaçables.
+- [x] Hot cues : poser, sauter, effacer, état, gardés avec le morceau ; touche Q = CUE 1 (réglable).
+- [x] STEMS : VOCAL, MELODY, BASS, ACAPELLA, KICK, HI-HAT, FX, INSTRUMENTAL, dans le moteur.
+- [x] Moteur de stems : banc d'essai (6 mélanges avec vérité terrain + pistes à vide), choix mesuré
+      (docs/STEMS.md), BS-RoFormer en C++ (qualité maximale), MDX-Net amélioré (qualité rapide),
+      batterie et basse sans la voix, kick et charleston, préparation à l'avance, cache.
+- [x] STEMS+FX : 8 pads réglables et gardés.
+- [x] Sampler : banques, import, glisser-déposer, renommer, remplacer, supprimer, volume, couleurs,
+      départ immédiat, synchro Deck A / Deck B / Master avec étirement sans changer la hauteur.
+- [x] Effets routés VOCAL / INSTRU / ENSEMBLE (vérifié par un test du moteur).
+- [x] Sauvegarde : hot cues, dispositions, samples, banques, effets, préférences, réglages des decks.
+- [x] Tests automatiques (voir docs/TESTING.md), compilation macOS et Windows.
+- [ ] Essais de DOC ART sur son Mac (vraie musique, DDJ-FLX10), puis corrections.
+
+Limites connues : voir docs/STEMS.md (fuites restantes dans les cas difficiles, charleston partiel,
+temps de calcul de la qualité maximale) et le compte rendu de la version.

@@ -4,9 +4,9 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 
 [![Compilation](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml/badge.svg)](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml)
 
-> **État : version 1.0, toutes les étapes de la [feuille de route](docs/ROADMAP.md) sont développées
-> et testées automatiquement.** Les essais sur le Mac de DOC ART et avec son DDJ-FLX10 restent à faire :
-> les corrections viendront de ces essais.
+> **État : version 1.1 (feuille de route V1.1 : pads de performance, stems de haute qualité, sampler,
+> routage des effets), développée et testée automatiquement.** Les essais sur le Mac de DOC ART et avec
+> son DDJ-FLX10 restent à faire : les corrections viendront de ces essais.
 
 ## Télécharger
 
@@ -23,17 +23,25 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 ## Ce qui fonctionne
 
 - **Decks A et B** : chargement (bouton, glisser-déposer, double-clic dans la bibliothèque), PLAY/PAUSE,
-  CUE façon CDJ, jog inspiré de Serato (scratch, nudge), pitch (±6 à ±50 %), 8 hot cues, boucles,
-  saut de temps, quantize, waveforms 3 bandes qui défilent et vue du morceau entier.
+  CUE façon CDJ, jog inspiré de Serato (scratch, nudge), **BPM modifiable au clavier près du jog**,
+  pitch (±6 à ±50 %), boucles, saut de temps, quantize, waveforms 3 bandes qui défilent et vue du morceau entier.
+- **Pads de performance** (sous chaque deck, 4 onglets de 8 pads avec voyants, déplaçables) :
+  **HOT CUES** (8), **STEMS** (VOCAL, MELODY, BASS, ACAPELLA, KICK, HI-HAT, FX, INSTRUMENTAL),
+  **STEMS+FX** (8 pads réglables), **SAMPLER** (banque choisie par le deck, synchro A / B / Master).
 - **Tempo** : BPM du morceau (analyse ou saisie au 0,01), horloge Master (Interne, Deck A, Deck B, Externe),
   TAP, SYNC avec la phase (×2 / ×½), **Key Lock**.
 - **Mixer** : gain, EQ 3 bandes isolateur, filtre, volumes, crossfader (2 courbes), Master protégé,
   préécoute au casque sur les sorties 3-4 (DDJ-FLX10).
 - **Bibliothèque** : import de dossiers, tags, recherche, tri, historique, playlists, analyse automatique
   (BPM, grille, tonalité Camelot), hot cues et grille gardés.
-- **Stems** : séparation Vocals / Melody / Bass / Drums (MDX-Net), cache, STEMS MIXER et pads STEMS.
-- **Effets** : 2 unités (ECHO, REVERB, FLANGER, PHASER, ROLL, CRUSH) calées sur le BPM.
-- **Sampler** : 8 pads, 8 sons de départ, vos propres sons.
+- **Stems** : Vocals / Melody / Bass / Drums, plus Kick et Hi-hat. Qualité maximale (BS-RoFormer pour la
+  voix) ou rapide (MDX-Net), mesurées dans [docs/STEMS.md](docs/STEMS.md) ; cache ; préparation à l'avance
+  depuis la bibliothèque ; STEMS MIXER.
+- **Effets** : 2 unités (ECHO, REVERB, FLANGER, PHASER, ROLL, CRUSH) calées sur le BPM, sur la voix,
+  l'instrumental ou tout le deck ; 4 effets de pads par deck.
+- **Sampler** : banques de 8 sons (les vôtres ou ceux de départ), volume et couleur par pad, départ immédiat,
+  étirement au tempo du Deck A, du Deck B ou du Master.
+- **Explorateur** : bibliothèque et dossiers du Mac ; **raccourcis clavier** (Q = CUE 1 du Deck A).
 - **MIDI** : MIDI Learn et préréglage **Pioneer DDJ-FLX10** (avec les LED).
 
 ## Premiers pas

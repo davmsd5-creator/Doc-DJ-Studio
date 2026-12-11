@@ -4,6 +4,8 @@
 
 #include "UserInterface/LibraryComponent.h"
 
+#include "StemsEngine/StemsService.h"
+
 #include <algorithm>
 
 #include "AudioEngine/AudioEngine.h"
@@ -368,6 +370,13 @@ namespace docdj
                 text << fr (" · import : ") << services.scanner->getDoneCount() << " / " << services.scanner->getFoundCount();
             if (services.analysis != nullptr && services.analysis->getPendingCount() > 0)
                 text << fr (" · analyse : ") << services.analysis->getPendingCount() << fr (" en attente");
+            if (services.stems != nullptr && services.stems->getPreparationPending() > 0)
+            {
+                const auto prep = services.stems->getPreparationStatus();
+                text << fr (" · stems à préparer : ") << services.stems->getPreparationPending();
+                if (prep.state == StemsService::State::separating || prep.state == StemsService::State::downloading)
+                    text << " (" << juce::roundToInt (prep.progress * 100.0f) << " %)";
+            }
         }
         if (text != status)
         {
@@ -517,6 +526,9 @@ namespace docdj
         menu.addSubMenu (fr ("Ajouter à la playlist"), toPlaylist, ! playlists.empty() && ! ids.empty());
         if (folderMode)
             menu.addItem (7, fr ("Ajouter à la bibliothèque"), services.scanner != nullptr);
+        menu.addItem (8, fr ("Préparer les stems à l'avance (en arrière-plan)"), services.stems != nullptr);
+        if (services.stems != nullptr && services.stems->getPreparationPending() > 0)
+            menu.addItem (9, fr ("Arrêter la préparation des stems"));
         if (! folderMode && query.source == LibraryQuery::Source::playlist)
             menu.addItem (3, fr ("Retirer de cette playlist"));
         menu.addItem (4, fr ("Analyser (BPM, grille, tonalité)"), services.analysis != nullptr);
@@ -543,6 +555,16 @@ namespace docdj
                 track.getFile().revealToUser();
             else if (choice == 6)
                 library->removeTracks (ids);
+            else if (choice == 8)
+            {
+                juce::Array<juce::File> files;
+                for (int i = 0; i < (int) rows.size(); ++i)
+                    if (table.isRowSelected (i))
+                        files.add (rows[(size_t) i].getFile());
+                services.stems->prepareFiles (files);
+            }
+            else if (choice == 9)
+                services.stems->cancelPreparation();
             else if (choice == 7)
             {
                 juce::Array<juce::File> files;

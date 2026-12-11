@@ -117,16 +117,32 @@ minute, d'où l'ajustement fin à 0,01 BPM.
 
 ## Stems
 
-- Séparation **hors du temps réel** (Demucs v4 via ONNX Runtime, interface `ISeparator` remplaçable).
-- Cache disque : Vocals, Drums et Bass en FLAC ; Melody = original − (Vocals + Drums + Bass).
-- Un seul état par deck (niveau, Mute, Solo) partagé par les pads, les sliders et le MIDI.
+- Séparation **hors du temps réel** (thread de fond, interface `ISeparator` remplaçable), en deux qualités :
+  - maximale : voix par **BS-RoFormer** recodé en C++ (`Roformer.cpp` : lecture des poids PyTorch sans
+    PyTorch, calcul matriciel par Accelerate sur macOS, BLAS sous Linux, calcul maison sous Windows) ;
+  - rapide : voix par UVR-MDX-NET Voc FT + Kim Vocal 2 via ONNX Runtime (recouvrement, débruitage,
+    minimum spectral) ;
+  - puis batterie et basse (MDX-Net KUIELab) cherchées dans l'instrumental, et **kick / charleston**
+    tirés de la batterie par NMF (`DrumSplitter`).
+- Cache disque (Ogg 320 kbit/s) : voix, batterie, basse, kick, charleston ; Melody = original − le reste ;
+  une version de cache par qualité. Préparation à l'avance en arrière-plan (les decks passent devant).
+- Lecture : 6 parties (voix, melody, basse, reste de la batterie, kick, charleston) avec gains lissés ;
+  le morceau d'origine est lu tel quel quand tout est à 1.
+- **Voix à part** : quand un effet vise VOCAL ou INSTRU, le deck sort deux bus (instrumental, voix) ;
+  avec le Key Lock, un Stretch à 4 canaux prend le relais en fondu (≈ 21 ms, gain selon la corrélation).
+- Un seul état par deck (niveau, Mute, Solo, kick, charleston) partagé par les pads, les sliders et le MIDI.
 - Le morceau joue normalement tant que les stems ne sont pas prêts.
 
 ## Interface
 
 - Thème DOC original : fond très sombre, Deck A bleu, Deck B rose-rouge.
-- Disposition de la maquette de référence : onglets en haut, decks de chaque côté, mixer au centre,
-  bibliothèque en bas, panneaux BPM manuel et Stems Mixer à droite, effets et sampler en bas.
+- Disposition (version 1.1, proche de VirtualDJ) : waveforms en haut, decks de chaque côté du mixer,
+  zone de pads sous chaque deck (`PerformancePanel` : 4 onglets × 8 pads, voyants, mode DÉPLACER),
+  effets sous le mixer, explorateur + bibliothèque en bas, et à droite une colonne à onglets
+  (`SidePanel` : banque de samples, Stems Mixer, BPM / horloge).
+- Banque de samples (`SampleLibrary`, thread de l'interface) : banques gardées dans les réglages, sons copiés
+  dans le dossier « Samples », 16 emplacements du moteur (8 par deck), étirement au tempo en arrière-plan.
+- Raccourcis clavier (`KeyboardShortcuts`) et réglages de la séance gardés par `MainComponent`.
 - Jog : fonctionnement et lisibilité inspirés de Serato, dessin original (anneau de progression, alerte de fin,
   repère qui tourne à 33⅓ tours/min, hot cues sur l'anneau).
 - La disposition est calculée par une fonction pure (`computeMainLayout`) vérifiée par les tests.

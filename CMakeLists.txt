@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Version minimale de macOS")
 
 project(DocDJStudio
-    VERSION 1.0.0
+    VERSION 1.1.0
     DESCRIPTION "DOC DJ STUDIO, logiciel DJ personnel"
     HOMEPAGE_URL "https://github.com/davmsd5-creator/Doc-DJ-Studio"
     LANGUAGES C CXX)
@@ -20,7 +20,7 @@ project(DocDJStudio
 set(DOCDJ_PRODUCT_NAME "DOC DJ STUDIO")
 set(DOCDJ_COMPANY_NAME "DOC ART")
 set(DOCDJ_BUNDLE_ID "com.docart.docdjstudio")
-set(DOCDJ_MILESTONE "Version 1.0")
+set(DOCDJ_MILESTONE "Version 1.1")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

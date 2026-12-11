@@ -2,6 +2,52 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [1.1.0] - Feuille de route V1.1 : performance, stems de qualité, sampler
+
+### Ajouté
+
+- **Écran réorganisé** (ergonomie proche de VirtualDJ) : waveforms en haut, decks A (bleu) et B (rose)
+  de part et d'autre du mixer, **zone de pads sous chaque deck**, effets sous le mixer, explorateur et
+  bibliothèque en bas, **banque de samples** à droite (avec les onglets STEMS et BPM / HORLOGE).
+- **4 onglets de 8 pads par deck**, indépendants : HOT CUES, STEMS, STEMS+FX, SAMPLER. Un voyant au-dessus
+  de chaque pad. Les pads partent à l'appui. Mode **DÉPLACER** : glisser un pad sur un autre pour les
+  échanger (sans les déclencher), disposition gardée par onglet et par deck, **↺** pour revenir à l'origine.
+- **HOT CUES** : CUE 1 à 8 (poser, sauter, effacer par Maj+clic ou clic droit), heure du point sur le pad,
+  points gardés avec le morceau.
+- **STEMS** : VOCAL, MELODY, BASS, ACAPELLA, KICK, HI-HAT, FX (effet sur une source choisie), INSTRUMENTAL.
+  Un pad pressé sans stems lance leur préparation.
+- **STEMS+FX** : 8 pads réglables (clic droit) : effet, source (VOCAL, INSTRU, ENSEMBLE), durée, ou une
+  fonction STEMS. Réglages gardés.
+- **Sampler personnel** : banques de 8 pads (créer, renommer, supprimer), import depuis le Mac (bouton ou
+  glisser-déposer, aussi depuis la bibliothèque), renommer, remplacer, supprimer, volume et couleur par pad,
+  tempo du son. Départ immédiat. **Synchro** sur le Deck A, le Deck B ou le Master : le son est étiré au
+  bon tempo sans changer sa hauteur, en arrière-plan, sans jamais retarder le départ.
+- **BPM modifiable** près du jog : cliquer, taper le tempo, Entrée (le pitch et sa plage suivent).
+- **Explorateur** : bibliothèque (tous les morceaux, historique, playlists) et dossiers du Mac
+  (Musique, Bureau, Documents, Téléchargements, dossier personnel, disques).
+- **Raccourcis clavier** (bouton Clavier) : Q = CUE 1 du Deck A par défaut, toutes les autres actions
+  réglables (pads des 4 onglets, PLAY, CUE, SYNC des deux decks).
+- **Effets routés** : chaque unité d'effets et chaque pad d'effet agit sur la voix (VOCAL), l'instrumental
+  (INSTRU) ou tout le deck (ENSEMBLE), réellement dans le moteur audio.
+- **Préparer les stems à l'avance** (menu de la bibliothèque) : séparation en arrière-plan, un deck qui
+  attend ses stems passe toujours devant.
+- Réglages gardés d'un lancement à l'autre : effets, plage de pitch, Key Lock, Quantize, horloge,
+  volume du sampler, onglets, raccourcis.
+
+### Changé
+
+- **Séparation des stems, nouvelle génération** (mesures dans docs/STEMS.md) :
+  - QUALITÉ MAXIMALE (par défaut sur Mac) : voix par **BS-RoFormer** (poids « viperx »), recodé en C++ ;
+  - QUALITÉ RAPIDE : voix par UVR-MDX-NET **Voc FT** et **Kim Vocal 2** (tranches recouvertes, débruitage,
+    minimum spectral) ;
+  - batterie et basse cherchées dans l'instrumental (sans la voix) ; **kick et charleston** séparés par NMF ;
+  - cache refait (Ogg 320 kbit/s, une version par qualité).
+- Pads MIDI du DDJ-FLX10 : PAD FX 1 = onglet STEMS, SAMPLER = banque du deck.
+
+### Retiré
+
+- Les 8 pads à côté des jogs et l'ancien panneau SAMPLER (remplacés par les zones de pads et la banque).
+
 ## [1.0.0] - Étapes 20 et 21 : stabilité, version à partager
 
 ### Ajouté

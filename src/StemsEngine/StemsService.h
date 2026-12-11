@@ -43,6 +43,13 @@ namespace docdj
 
         /** Stems du morceau d'un deck : du cache s'ils y sont, sinon séparés si separateIfMissing. */
         void request (int deck, std::shared_ptr<const LoadedTrack> track, bool separateIfMissing);
+
+        /** Préparation à l'avance (bibliothèque) : les fichiers sont séparés un par un, en arrière-plan,
+            quand aucun deck n'attend ses stems (un deck passe toujours devant). */
+        void prepareFiles (const juce::Array<juce::File>& files);
+        void cancelPreparation();
+        int getPreparationPending() const;
+        Status getPreparationStatus() const;
         void cancel (int deck);
         Status getStatus (int deck) const;
 
@@ -77,6 +84,7 @@ namespace docdj
         };
 
         void run() override;
+        void prepareOne (const juce::File& file);
         void handleAsyncUpdate() override;
         void process (const Job& job);
         bool downloadModels (const Job& job, juce::String& error);
@@ -94,6 +102,10 @@ namespace docdj
 
         mutable std::mutex lock;
         std::deque<Job> jobs;
+        std::deque<juce::File> batch;
+        Status batchStatus;
+        bool batchCancelled = false;
+        juce::File batchFile;
         std::array<std::uint64_t, kMaxDecks> currentJob {};
         std::array<Status, kMaxDecks> statuses;
         std::vector<std::tuple<int, std::shared_ptr<const LoadedTrack>, std::shared_ptr<const StemSet>>> ready;

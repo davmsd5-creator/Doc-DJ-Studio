@@ -208,3 +208,27 @@ le test à l'oreille sur Mac et sur PC reste nécessaire.
   déclenchés en route : rendu au moins 3 fois plus rapide que le temps réel (mesuré ≈ 30 fois sous Linux) ;
 - robustesse : 20 000 commandes et réglages au hasard, rendus par blocs de 160 à 480 échantillons :
   aucune valeur folle, jamais au-dessus de 0 dBFS, aucune allocation.
+
+## Version 1.1
+
+- voix à part : la somme des deux bus (instrumental + voix) redonne exactement le son du deck sans Key Lock ;
+  avec Key Lock, passage en fondu sans clic et au même niveau (± 1,5 dB) ; le bus voix ne contient pas
+  l'instrumental ; aucune allocation ;
+- routage des effets : un écho sur VOCAL change la voix et pas l'instrumental, sur INSTRU l'inverse,
+  sur ENSEMBLE les deux (mesuré fréquence par fréquence à la sortie Master) ;
+- KICK et HI-HAT coupent leur partie de la batterie, le reste ne bouge pas ;
+- sampler : 16 pads, départ dès le bloc suivant l'appui, volume par pad, synchro (un son à 120 BPM suivi
+  à 132 BPM finit 10 % plus tôt), étirement sans changer la hauteur ;
+- banque de samples : banques, import (copie du fichier), réglages relus au lancement suivant ;
+- raccourcis : Q = CUE 1 du Deck A, une touche par action, gardés ;
+- stems : kick et charleston d'une batterie connue (kick > 15 dB de SDR), somme des parties = le morceau,
+  préparation à l'avance de fichiers ;
+- séparation réelle (si les modèles sont installés : DOCDJ_MODELS_DIR) et **BS-RoFormer en C++ comparé
+  au code de référence PyTorch** sur une tranche réelle (DOCDJ_ROFORMER_CKPT, DOCDJ_ROFORMER_REF) :
+  accord de 64,7 dB ;
+- la qualité de séparation elle-même est mesurée par le banc d'essai de tests/tools/stems-eval
+  (résultats dans docs/STEMS.md).
+
+Essais à faire par DOC ART sur son Mac : les quatre onglets de pads des deux decks, le déplacement des pads,
+la saisie du BPM, la banque de samples (import, glisser-déposer, synchro), les effets sur VOCAL / INSTRU,
+la séparation en qualité maximale sur de vrais morceaux (fuites, temps de calcul), le DDJ-FLX10.

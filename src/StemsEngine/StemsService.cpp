@@ -108,13 +108,83 @@ namespace docdj
     bool StemsService::isCurrent (const Job& job) const
     {
         const std::lock_guard guard (lock);
+        if (job.deck < 0)   // préparation à l'avance : s'efface dès qu'un deck attend
+            return ! batchCancelled && jobs.empty() && ! threadShouldExit();
         return currentJob[(size_t) job.deck] == job.id && ! threadShouldExit();
+    }
+
+    void StemsService::prepareFiles (const juce::Array<juce::File>& files)
+    {
+        {
+            const std::lock_guard guard (lock);
+            batchCancelled = false;
+            for (const auto& f : files)
+                if (f.existsAsFile() && std::find (batch.begin(), batch.end(), f) == batch.end() && f != batchFile)
+                    batch.push_back (f);
+        }
+        if (! isThreadRunning())
+            startThread (juce::Thread::Priority::low);
+        notify();
+    }
+
+    void StemsService::cancelPreparation()
+    {
+        const std::lock_guard guard (lock);
+        batch.clear();
+        batchCancelled = true;
+        batchStatus = {};
+    }
+
+    int StemsService::getPreparationPending() const
+    {
+        const std::lock_guard guard (lock);
+        return (int) batch.size() + (batchFile != juce::File() ? 1 : 0);
+    }
+
+    StemsService::Status StemsService::getPreparationStatus() const
+    {
+        const std::lock_guard guard (lock);
+        return batchStatus;
     }
 
     void StemsService::setStatus (int deck, State state, float progress, const juce::String& message)
     {
         const std::lock_guard guard (lock);
-        statuses[(size_t) deck] = { state, progress, message };
+        if (deck < 0)
+            batchStatus = { state, progress, message };
+        else
+            statuses[(size_t) deck] = { state, progress, message };
+    }
+
+    void StemsService::prepareOne (const juce::File& file)
+    {
+        if (hasCachedStems (file))
+            return;
+        setStatus (-1, State::loading, 0.0f, juce::String::fromUTF8 ("Lecture de ") + file.getFileName());
+        std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+        if (reader == nullptr || reader->lengthInSamples <= 0 || reader->lengthInSamples > (juce::int64) (30.0 * 60.0 * reader->sampleRate))
+        {
+            setStatus (-1, State::failed, 0.0f, juce::String::fromUTF8 ("Fichier illisible : ") + file.getFileName());
+            return;
+        }
+        auto track = std::make_shared<LoadedTrack>();
+        track->audio.setSize (2, (int) reader->lengthInSamples);
+        reader->read (&track->audio, 0, (int) reader->lengthInSamples, 0, true, true);
+        track->info.file = file;
+        track->info.sampleRate = reader->sampleRate;
+        track->info.lengthInSamples = reader->lengthInSamples;
+        reader.reset();
+
+        Job job;
+        job.deck = -1;
+        job.track = track;
+        job.separate = true;
+        process (job);
+
+        // Interrompu pour laisser passer un deck : on le reprendra plus tard.
+        const std::lock_guard guard (lock);
+        if (! hasCachedStems (file) && ! batchCancelled && batchStatus.state != State::failed)
+            batch.push_front (file);
     }
 
     void StemsService::run()
@@ -132,7 +202,25 @@ namespace docdj
             }
             if (job.track == nullptr)
             {
-                wait (1000);
+                // Rien pour les decks : un fichier à préparer à l'avance ?
+                juce::File file;
+                {
+                    const std::lock_guard guard (lock);
+                    if (! batch.empty())
+                    {
+                        file = batch.front();
+                        batch.pop_front();
+                        batchFile = file;
+                    }
+                }
+                if (file == juce::File())
+                {
+                    wait (1000);
+                    continue;
+                }
+                prepareOne (file);
+                const std::lock_guard guard (lock);
+                batchFile = juce::File();
                 continue;
             }
             process (job);
@@ -153,6 +241,8 @@ namespace docdj
                 auto stems = buildStemSet (track, std::move (parts[0]), std::move (parts[1]), std::move (parts[2]),
                                            std::move (parts[3]), std::move (parts[4]));
                 setStatus (job.deck, State::ready, 1.0f, juce::String::fromUTF8 ("Stems prêts"));
+                if (job.deck < 0)
+                    return;
                 const std::lock_guard guard (lock);
                 ready.emplace_back (job.deck, job.track, std::move (stems));
                 triggerAsyncUpdate();
@@ -209,6 +299,11 @@ namespace docdj
             return;
         writeCache (folder, rate, parts);
 
+        if (job.deck < 0)
+        {
+            setStatus (job.deck, State::ready, 1.0f, juce::String::fromUTF8 ("Stems prêts : ") + track.info.file.getFileName());
+            return;
+        }
         if (! isCurrent (job))
             return;
         auto stems = buildStemSet (track, std::move (parts[0]), std::move (parts[1]), std::move (parts[2]),

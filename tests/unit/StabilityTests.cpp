@@ -55,7 +55,7 @@ namespace
     }
 }
 
-TEST_CASE ("Charge : 2 decks avec Key Lock, stems, SYNC, 2 effets et le sampler", "[stabilite][charge]")
+TEST_CASE ("Charge : 2 decks avec Key Lock, stems, SYNC, 2 effets (dont un sur la voix) et le sampler", "[stabilite][charge]")
 {
     const auto trackA = makeMusic (40.0, 124.0, 1), trackB = makeMusic (40.0, 122.0, 2);
     const auto stemsA = makeStems (*trackA), stemsB = makeStems (*trackB);
@@ -87,6 +87,8 @@ TEST_CASE ("Charge : 2 decks avec Key Lock, stems, SYNC, 2 effets et le sampler"
         auto& fx = renderer.getFxParameters (u);
         fx.type = u == 0 ? docdj::FxParameters::echo : docdj::FxParameters::reverb;
         fx.on = true;
+        fx.deck = u;
+        fx.source = u == 0 ? docdj::FxParameters::vocal : docdj::FxParameters::ensemble;   // voix à part sur le Deck A
     }
 
     std::vector<float> buffers[4];

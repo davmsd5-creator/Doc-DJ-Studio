@@ -232,6 +232,34 @@ TEST_CASE ("Stems : séparation, cache sur disque, puis relecture du cache", "[s
     REQUIRE_FALSE (service.hasCachedStems (track->info.file));
 }
 
+TEST_CASE ("Stems : préparation à l'avance de fichiers de la bibliothèque", "[stems][cache]")
+{
+    TempFolder temp;
+    juce::Array<juce::File> files;
+    for (int k = 0; k < 2; ++k)
+    {
+        const auto file = temp.folder.getChildFile ("morceau" + juce::String (k) + ".wav");
+        juce::WavAudioFormat format;
+        std::unique_ptr<juce::OutputStream> out (file.createOutputStream());
+        std::unique_ptr<juce::AudioFormatWriter> writer (format.createWriterFor (out.get(), rate, 2, 16, {}, 0));
+        REQUIRE (writer != nullptr);
+        out.release();
+        const auto audio = sines ({ 220.0 * (k + 1), 1500.0 }, 2.0);
+        writer->writeFromAudioSampleBuffer (audio, 0, audio.getNumSamples());
+        writer.reset();
+        files.add (file);
+    }
+
+    docdj::StemsService service (temp.folder, std::make_unique<HalfVocals>());
+    service.prepareFiles (files);
+    for (int i = 0; i < 400 && service.getPreparationPending() > 0; ++i)
+        juce::Thread::sleep (50);
+    REQUIRE (service.getPreparationPending() == 0);
+    CHECK (service.hasCachedStems (files[0]));
+    CHECK (service.hasCachedStems (files[1]));
+    CHECK (service.getPreparationStatus().state == docdj::StemsService::State::ready);
+}
+
 TEST_CASE ("Stems : Melody = le reste, et la somme des parties redonne le morceau exact", "[stems]")
 {
     docdj::LoadedTrack track;
