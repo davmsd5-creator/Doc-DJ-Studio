@@ -43,7 +43,8 @@ namespace docdj
 
         AppServices& services;
         std::array<Strip, 2> strips;
-        juce::TextButton clearCache;
+        juce::TextButton clearCache, qualityButton;
+        void updateQualityButton();
         juce::Rectangle<int> footer;
         juce::String cacheText;
         int ticks = 0;

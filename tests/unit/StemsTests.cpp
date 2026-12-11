@@ -14,6 +14,7 @@
 #include "AllocationCounter.h"
 #include "DeckEngine/DeckPlayer.h"
 #include "StemsEngine/DrumSplitter.h"
+#include "StemsEngine/Roformer.h"
 #include "StemsEngine/StemSeparator.h"
 #include "StemsEngine/StemsService.h"
 
@@ -350,4 +351,74 @@ TEST_CASE ("Deck : les 4 stems, mute et niveaux, sans allocation", "[stems][memo
     REQUIRE (left[511] == Approx (0.2 * std::sin (twoPi * 220.0 * (p - 1) / rate)).margin (2.0e-3));
 
     REQUIRE (counter.count() == 0);
+}
+
+TEST_CASE ("BS-RoFormer en C++ : mêmes résultats que le code de référence PyTorch", "[stems][roformer]")
+{
+    // Poids (≈ 640 Mo) et tranche de référence (tests/tools/roformer_reference.py) : test fait à la main.
+    const juce::File checkpoint (juce::SystemStats::getEnvironmentVariable ("DOCDJ_ROFORMER_CKPT", {}));
+    const juce::File reference (juce::SystemStats::getEnvironmentVariable ("DOCDJ_ROFORMER_REF", {}));
+    if (! checkpoint.existsAsFile() || ! reference.getChildFile ("output.f32").existsAsFile())
+        SKIP ("Poids BS-RoFormer absents (DOCDJ_ROFORMER_CKPT, DOCDJ_ROFORMER_REF) : test fait à la main.");
+
+    auto readFloats = [&reference] (const char* name)
+    {
+        juce::MemoryBlock block;
+        reference.getChildFile (name).loadFileAsData (block);
+        std::vector<float> v (block.getSize() / sizeof (float));
+        std::memcpy (v.data(), block.getData(), block.getSize());
+        return v;
+    };
+
+    docdj::BsRoformer model;
+    juce::String error;
+    REQUIRE (model.load (checkpoint, error));
+    const auto input = readFloats ("input.f32"), expected = readFloats ("output.f32");
+    REQUIRE (input.size() == 2 * (size_t) docdj::BsRoformer::chunkSize);
+
+    // Étapes intermédiaires : écart relatif à la plus grande valeur.
+    model.onIntermediate = [&] (const char* name, const std::vector<float>& values)
+    {
+        auto ref = readFloats ((juce::String (name) + ".f32").toRawUTF8());
+        if (ref.size() != values.size())
+            return;
+        if (juce::String (name) == "time0")   // PyTorch : [bande][trame][dim] ; ici [trame][bande][dim]
+        {
+            std::vector<float> reordered (ref.size());
+            constexpr int T = docdj::BsRoformer::frames, B = docdj::BsRoformer::numBands, D = docdj::BsRoformer::dim;
+            for (int b = 0; b < B; ++b)
+                for (int t = 0; t < T; ++t)
+                    std::memcpy (reordered.data() + ((size_t) t * B + (size_t) b) * D, ref.data() + ((size_t) b * T + (size_t) t) * D, D * sizeof (float));
+            ref = std::move (reordered);
+        }
+        // Écart quadratique relatif (les bandes presque muettes, normalisées, amplifient le moindre
+        // écart d'arrondi : un écart maximal ne dirait rien).
+        double difference = 0.0, energy = 0.0;
+        for (size_t i = 0; i < ref.size(); ++i)
+        {
+            difference += (double) (ref[i] - values[i]) * (ref[i] - values[i]);
+            energy += (double) ref[i] * ref[i];
+        }
+        const auto relative = std::sqrt (difference / (energy + 1.0e-30));
+        // Écart donné pour information : il vient surtout des bandes presque muettes (le moindre
+        // arrondi y est amplifié par la normalisation), sans effet sur le son (masque × spectre nul).
+        WARN (name << " : écart relatif " << relative);
+    };
+
+    std::vector<float> left ((size_t) docdj::BsRoformer::chunkSize), right (left.size());
+    const auto started = juce::Time::getMillisecondCounterHiRes();
+    model.processChunk (input.data(), input.data() + docdj::BsRoformer::chunkSize, left.data(), right.data());
+    WARN ("Une tranche de 8 s : " << juce::roundToInt ((juce::Time::getMillisecondCounterHiRes() - started) / 1000.0) << " s (calcul "
+                                  << docdj::BsRoformer::getMatrixBackend() << ")");
+
+    double error2 = 0.0, energy = 0.0;
+    for (size_t i = 0; i < left.size(); ++i)
+    {
+        const auto e1 = left[i] - expected[i], e2 = right[i] - expected[left.size() + i];
+        error2 += e1 * e1 + e2 * e2;
+        energy += expected[i] * expected[i] + expected[left.size() + i] * expected[left.size() + i];
+    }
+    const auto agreement = 10.0 * std::log10 (energy / (error2 + 1.0e-20));
+    INFO ("accord avec PyTorch : " << agreement << " dB");
+    CHECK (agreement > 50.0);
 }

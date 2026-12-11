@@ -4,6 +4,8 @@
 
 #include "StemsEngine/StemSeparator.h"
 
+#include "StemsEngine/Roformer.h"
+
 #include <juce_cryptography/juce_cryptography.h>
 
 #include <array>
@@ -138,6 +140,39 @@ namespace docdj
     };
 
     MdxSeparator::MdxSeparator (juce::File folder) : modelFolder (std::move (folder)) {}
+
+    namespace
+    {
+        const char* const roformerFile = "model_bs_roformer_ep_317_sdr_12.9755.ckpt";
+    }
+
+    std::vector<MdxSeparator::ModelFile> MdxSeparator::getRequiredFiles (bool maximum)
+    {
+        std::vector<ModelFile> files;
+        for (const auto& model : MdxModel::all())
+            if (! maximum || juce::String (model.name) == "drums" || juce::String (model.name) == "bass")
+                files.push_back ({ model.fileName, model.size, model.tailMd5 });
+        if (maximum)
+            files.push_back ({ roformerFile, 639331213, "53f707017bfcbb56f5e1bfac420d6732" });
+        return files;
+    }
+
+    bool MdxSeparator::isValidFile (const ModelFile& model, const juce::File& file)
+    {
+        if (file.getSize() != model.size)
+            return false;
+        juce::FileInputStream in (file);
+        if (! in.openedOk() || ! in.setPosition (model.size - 10000 * 1024))
+            return false;
+        juce::MemoryBlock tail;
+        in.readIntoMemoryBlock (tail, 10000 * 1024);
+        return juce::MD5 (tail).toHexString() == model.tailMd5;
+    }
+
+    juce::String MdxSeparator::downloadUrl (const juce::String& fileName)
+    {
+        return "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/" + fileName;
+    }
 
     MdxSeparator::~MdxSeparator()
     {
@@ -361,34 +396,49 @@ namespace docdj
                                  juce::AudioBuffer<float>& drums, juce::AudioBuffer<float>& bass,
                                  const std::function<bool (float)>& progress, juce::String& error)
     {
-        for (const auto& model : MdxModel::all())
+        for (const auto& model : getRequiredFiles (maximumQuality))
             if (! modelFolder.getChildFile (model.fileName).existsAsFile())
             {
                 error = juce::String::fromUTF8 ("Modèle manquant : ") + model.fileName;
                 return false;
             }
 
-        // Parts du travail (les modèles de voix sont les plus longs).
-        constexpr float shares[] = { 0.0f, 0.36f, 0.72f, 0.86f, 1.0f };
+        // Parts du travail (la voix est la plus longue).
+        const std::array<float, 5> shares = maximumQuality ? std::array<float, 5> { 0.0f, 0.86f, 0.86f, 0.93f, 1.0f }
+                                                           : std::array<float, 5> { 0.0f, 0.36f, 0.72f, 0.86f, 1.0f };
         auto stage = [&progress, &shares] (int index)
         {
             return [&progress, &shares, index] (float p)
             {
-                return ! progress || progress (shares[index] + p * (shares[index + 1] - shares[index]));
+                return ! progress || progress (shares[(size_t) index] + p * (shares[(size_t) index + 1] - shares[(size_t) index]));
             };
         };
 
-        juce::AudioBuffer<float> first, second;
-        bool ok = separateOne (MdxModel::get ("voc_ft"), mix, first, stage (0), error)
-                  && separateOne (MdxModel::get ("kim_vocal_2"), mix, second, stage (1), error);
-        if (! ok)
+        if (maximumQuality)
         {
-            releaseSession();
-            return false;
+            // Voix : BS-RoFormer (poids gardés en mémoire pour les morceaux suivants).
+            if (roformer == nullptr)
+            {
+                auto model = std::make_unique<BsRoformer>();
+                if (! model->load (modelFolder.getChildFile (roformerFile), error))
+                    return false;
+                roformer = std::move (model);
+            }
+            if (! roformer->separate (mix, vocals, stage (0)))
+                return false;
         }
-        vocals = minSpectrum (first, second);
-        first.setSize (0, 0);
-        second.setSize (0, 0);
+        else
+        {
+            juce::AudioBuffer<float> first, second;
+            const bool ok = separateOne (MdxModel::get ("voc_ft"), mix, first, stage (0), error)
+                            && separateOne (MdxModel::get ("kim_vocal_2"), mix, second, stage (1), error);
+            if (! ok)
+            {
+                releaseSession();
+                return false;
+            }
+            vocals = minSpectrum (first, second);
+        }
 
         // Instrumental = mélange − voix : la batterie et la basse sont cherchées sans la voix.
         const auto n = mix.getNumSamples();
@@ -398,8 +448,8 @@ namespace docdj
             instrumental.copyFrom (c, 0, mix, juce::jmin (c, mix.getNumChannels() - 1), 0, n);
             instrumental.addFrom (c, 0, vocals, c, 0, n, -1.0f);
         }
-        ok = separateOne (MdxModel::get ("drums"), instrumental, drums, stage (2), error)
-             && separateOne (MdxModel::get ("bass"), instrumental, bass, stage (3), error);
+        const bool ok = separateOne (MdxModel::get ("drums"), instrumental, drums, stage (2), error)
+                        && separateOne (MdxModel::get ("bass"), instrumental, bass, stage (3), error);
         releaseSession();
         return ok && (! progress || progress (1.0f));
     }

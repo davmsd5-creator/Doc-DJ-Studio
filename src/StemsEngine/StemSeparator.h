@@ -90,8 +90,23 @@ namespace docdj
         explicit MdxSeparator (juce::File modelFolder);
         ~MdxSeparator() override;
 
-        /** Version des stems produits (le cache est refait quand elle change). */
-        static constexpr int version = 2;
+        /** Version des stems produits (le cache est refait quand elle change) : 2 = qualité rapide (MDX),
+            3 = qualité maximale (BS-RoFormer pour la voix). */
+        static constexpr int version = 2, maximumVersion = 3;
+
+        /** Qualité maximale : la voix vient du modèle BS-RoFormer (bien moins de fuites, ≈ 10 fois plus long). */
+        void setMaximumQuality (bool shouldUseRoformer) noexcept { maximumQuality = shouldUseRoformer; }
+
+        /** Fichiers de modèles nécessaires (nom, taille, empreinte des 10 derniers Mo). */
+        struct ModelFile
+        {
+            juce::String fileName;
+            juce::int64 size;
+            juce::String tailMd5;
+        };
+        static std::vector<ModelFile> getRequiredFiles (bool maximumQuality);
+        static bool isValidFile (const ModelFile& model, const juce::File& file);
+        static juce::String downloadUrl (const juce::String& fileName);
 
         /** Dossier de l'application → bibliothèque ONNX Runtime (vide si absente). */
         static juce::File findOnnxRuntime();
@@ -116,6 +131,8 @@ namespace docdj
         void releaseSession();
         juce::File modelFolder;
         std::unique_ptr<Runtime> runtime;
+        std::unique_ptr<class BsRoformer> roformer;
+        bool maximumQuality = false;
     };
 
     /** Change la fréquence d'un son stéréo (interpolation à fenêtre, hors du thread audio). */

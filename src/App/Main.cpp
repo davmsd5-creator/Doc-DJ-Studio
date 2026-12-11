@@ -75,6 +75,13 @@ namespace docdj
             // Stems (étapes 14 à 16) : cache et modèles dans le dossier de l'application.
             stems = std::make_unique<StemsService> (MusicLibrary::getDefaultFile().getParentDirectory());
             stemsDeckLink = std::make_unique<StemsDeckLink> (*deckManager, *audioEngine, *stems);
+            // Qualité des stems : maximale par défaut sur Mac (calcul matriciel Accelerate), rapide ailleurs.
+           #if JUCE_MAC
+            const juce::String defaultQuality ("max");
+           #else
+            const juce::String defaultQuality ("fast");
+           #endif
+            stems->setMaximumQuality (settings->getString ("stems.quality", defaultQuality) == "max");
 
             // MIDI (étapes 18 et 19) : réglage gardé dans le dossier de l'application.
             midi = std::make_unique<MidiManager> (*audioEngine, *deckManager,

@@ -60,6 +60,7 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/MusicLibrary.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/LibraryScanner.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/DrumSplitter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/Roformer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/StemSeparator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/StemsService.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EffectsEngine/BeatFx.cpp
@@ -122,6 +123,27 @@ if (WIN32)
     target_link_libraries(DocDJShared INTERFACE winsqlite3)
 else()
     target_link_libraries(DocDJShared INTERFACE SQLite::SQLite3)
+endif()
+
+# Calculs du modèle de voix : boucles sans branche, vectorisées (GCC demande -fno-trapping-math).
+if (NOT MSVC)
+    set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/Roformer.cpp
+        PROPERTIES COMPILE_OPTIONS "-fno-trapping-math;-fno-math-errno")
+endif()
+
+# Calcul matriciel du modèle de voix BS-RoFormer : Accelerate sur macOS (coprocesseur matriciel
+# des puces Apple), BLAS s'il est installé ailleurs (Linux), sinon le calcul maison (Windows).
+if (APPLE)
+    target_compile_definitions(DocDJShared INTERFACE DOCDJ_USE_ACCELERATE=1 ACCELERATE_NEW_LAPACK=1)
+    target_link_libraries(DocDJShared INTERFACE "-framework Accelerate")
+elseif (NOT WIN32)
+    find_package(BLAS QUIET)
+    find_path(DOCDJ_CBLAS_INCLUDE cblas.h PATH_SUFFIXES openblas)
+    if (BLAS_FOUND AND DOCDJ_CBLAS_INCLUDE)
+        target_compile_definitions(DocDJShared INTERFACE DOCDJ_HAS_CBLAS=1)
+        target_include_directories(DocDJShared INTERFACE ${DOCDJ_CBLAS_INCLUDE})
+        target_link_libraries(DocDJShared INTERFACE ${BLAS_LIBRARIES})
+    endif()
 endif()
 
 # juce_audio_utils apporte aussi juce_audio_devices (sorties audio), juce_audio_basics

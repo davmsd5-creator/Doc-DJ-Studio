@@ -37,7 +37,7 @@ namespace docdj
     {
         const auto key = file.getFullPathName() + "|" + juce::String (file.getSize()) + "|"
                          + juce::String (file.getLastModificationTime().toMilliseconds())
-                         + "|v" + juce::String (MdxSeparator::version);   // nouvelle séparation : nouveau cache
+                         + "|v" + juce::String (maximumQuality.load() ? MdxSeparator::maximumVersion : MdxSeparator::version);
         return stemsFolder.getChildFile (juce::MD5 (key.toUTF8()).toHexString());
     }
 
@@ -48,10 +48,15 @@ namespace docdj
 
     bool StemsService::areModelsInstalled() const
     {
-        for (const auto& model : MdxModel::all())
+        for (const auto& model : MdxSeparator::getRequiredFiles (maximumQuality.load()))
             if (modelFolder.getChildFile (model.fileName).getSize() != model.size)
                 return false;
         return true;
+    }
+
+    void StemsService::setMaximumQuality (bool shouldUseMaximum)
+    {
+        maximumQuality = shouldUseMaximum;
     }
 
     juce::int64 StemsService::getCacheBytes() const
@@ -167,6 +172,10 @@ namespace docdj
             setStatus (job.deck, State::failed, 0.0f, error);
             return;
         }
+
+        if (usesMdxModels)
+            if (auto* mdx = dynamic_cast<MdxSeparator*> (separator.get()))
+                mdx->setMaximumQuality (maximumQuality.load());
 
         // Séparation à 44,1 kHz, puis retour à la fréquence du morceau.
         setStatus (job.deck, State::separating, 0.0f, juce::String::fromUTF8 ("Séparation…"));
@@ -292,17 +301,22 @@ namespace docdj
     bool StemsService::downloadModels (const Job& job, juce::String& error)
     {
         modelFolder.createDirectory();
-        const auto& models = MdxModel::all();
+        const auto models = MdxSeparator::getRequiredFiles (maximumQuality.load());
+        juce::int64 totalBytes = 0, doneBefore = 0;
+        for (const auto& model : models)
+            totalBytes += model.size;
         for (size_t m = 0; m < models.size(); ++m)
         {
             const auto& model = models[m];
             const auto target = modelFolder.getChildFile (model.fileName);
-            if (MdxModel::isValidFile (model, target))
+            if (m > 0)
+                doneBefore += models[m - 1].size;
+            if (MdxSeparator::isValidFile (model, target))
                 continue;
 
             const auto part = target.withFileExtension (".part");
             part.deleteFile();
-            auto stream = juce::URL (MdxModel::downloadUrl (model))
+            auto stream = juce::URL (MdxSeparator::downloadUrl (model.fileName))
                               .createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
                                                       .withConnectionTimeoutMs (20000)
                                                       .withNumRedirectsToFollow (8));
@@ -329,12 +343,14 @@ namespace docdj
                         break;
                     out.write (buffer, (size_t) n);
                     done += n;
-                    const auto p = ((float) m + (float) done / (float) model.size) / (float) models.size();
+                    const auto p = (float) (doneBefore + done) / (float) totalBytes;
                     setStatus (job.deck, State::downloading, p,
-                               juce::String::fromUTF8 ("Téléchargement des modèles… ") + juce::String (juce::roundToInt (p * 100.0f)) + " %");
+                               juce::String::fromUTF8 ("Téléchargement des modèles (une seule fois, ")
+                                   + juce::String (juce::roundToInt ((double) totalBytes / 1.0e6)) + " Mo)… "
+                                   + juce::String (juce::roundToInt (p * 100.0f)) + " %");
                 }
             }
-            if (! MdxModel::isValidFile (model, part) || ! part.moveFileTo (target))
+            if (! MdxSeparator::isValidFile (model, part) || ! part.moveFileTo (target))
             {
                 part.deleteFile();
                 error = juce::String::fromUTF8 ("Modèle téléchargé incomplet : ") + model.fileName;

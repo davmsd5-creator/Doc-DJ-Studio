@@ -48,6 +48,11 @@ namespace docdj
 
         bool hasCachedStems (const juce::File& file) const;
         bool areModelsInstalled() const;
+
+        /** Qualité maximale (voix par BS-RoFormer) ou rapide (MDX-Net). Les stems de chaque qualité ont
+            leur propre cache. */
+        void setMaximumQuality (bool shouldUseMaximum);
+        bool isMaximumQuality() const noexcept { return maximumQuality.load(); }
         juce::File getModelFolder() const { return modelFolder; }
         juce::int64 getCacheBytes() const;
         void clearCache();
@@ -84,6 +89,7 @@ namespace docdj
         const juce::File stemsFolder, modelFolder;
         std::unique_ptr<ISeparator> separator;
         bool usesMdxModels = true;
+        std::atomic<bool> maximumQuality { false };
         mutable juce::AudioFormatManager formats;
 
         mutable std::mutex lock;

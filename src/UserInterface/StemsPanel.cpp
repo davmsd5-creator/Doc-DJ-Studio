@@ -7,6 +7,7 @@
 #include "AudioEngine/AudioEngine.h"
 #include "Core/Text.h"
 #include "DeckManager/DeckManager.h"
+#include "Settings/AppSettings.h"
 #include "StemsEngine/StemsService.h"
 #include "UserInterface/Theme.h"
 #include "UserInterface/Widgets.h"
@@ -75,10 +76,36 @@ namespace docdj
             cacheText.clear();
         };
         addAndMakeVisible (clearCache);
+
+        ui::styleButton (qualityButton, juce::Colour (0xffa45cff), 10.5f);
+        qualityButton.setTooltip (fr ("Qualité de séparation. MAXIMALE : voix par BS-RoFormer (le moins de fuites "
+                                      "d'instruments, plusieurs minutes par morceau). RAPIDE : modèles MDX-Net (≈ 1 minute)."));
+        qualityButton.onClick = [this]
+        {
+            if (services.stems == nullptr)
+                return;
+            const auto maximum = ! services.stems->isMaximumQuality();
+            services.stems->setMaximumQuality (maximum);
+            if (services.settings != nullptr)
+            {
+                services.settings->setString ("stems.quality", maximum ? "max" : "fast");
+                services.settings->save();
+            }
+            updateQualityButton();
+        };
+        addAndMakeVisible (qualityButton);
+        updateQualityButton();
         startTimerHz (10);
     }
 
     StemsPanel::~StemsPanel() = default;
+
+    void StemsPanel::updateQualityButton()
+    {
+        const bool maximum = services.stems != nullptr && services.stems->isMaximumQuality();
+        qualityButton.setButtonText (maximum ? fr ("QUALITÉ MAXIMALE") : fr ("QUALITÉ RAPIDE"));
+        qualityButton.setToggleState (maximum, juce::dontSendNotification);
+    }
 
     void StemsPanel::prepareOrCancel (Strip& s)
     {
@@ -194,6 +221,7 @@ namespace docdj
         auto area = ui::panelContent (getLocalBounds(), true);
         footer = area.removeFromBottom (18);
         clearCache.setBounds (footer.removeFromRight (54).reduced (0, 1));
+        qualityButton.setBounds (footer.removeFromRight (124).reduced (2, 1));
 
         const auto half = area.getHeight() / 2;
         for (auto& s : strips)
