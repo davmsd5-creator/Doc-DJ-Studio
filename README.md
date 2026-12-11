@@ -4,8 +4,9 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 
 [![Compilation](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml/badge.svg)](https://github.com/davmsd5-creator/Doc-DJ-Studio/actions/workflows/build.yml)
 
-> **État : en développement (étape par étape, voir la [feuille de route](docs/ROADMAP.md)).** Rien n'est
-> simulé : chaque zone pas encore développée affiche « À venir ».
+> **État : version 1.0, toutes les étapes de la [feuille de route](docs/ROADMAP.md) sont développées
+> et testées automatiquement.** Les essais sur le Mac de DOC ART et avec son DDJ-FLX10 restent à faire :
+> les corrections viendront de ces essais.
 
 ## Télécharger
 
@@ -21,26 +22,41 @@ Logiciel DJ personnel pour Windows et macOS, développé par DOC ART avec Claude
 
 ## Ce qui fonctionne
 
-- Fenêtre redimensionnable, thème sombre DOC (Deck A bleu, Deck B rose-rouge).
-- Disposition de la maquette : waveforms, Deck A, mixer, Deck B, bibliothèque, BPM manuel, Stems Mixer,
-  effets, sampler. Chaque zone indique l'étape où elle deviendra fonctionnelle.
-- Horloge et fenêtre « À propos » avec le lien vers ce code source.
-- **Sortie audio** (étape 3) : ouverte au lancement, choisie dans **Settings** (pilote, sortie, canaux,
-  fréquence, tampon) et gardée d'un lancement à l'autre.
-- **Son de test** (étape 3) : un « la » à −18 dBFS pour vérifier que le son sort bien.
-- **Decks A et B** (étapes 4 et 5) : chargement d'un morceau par bouton ou glisser-déposer, décodé en mémoire
-  en arrière-plan ; MP3, WAV, AIFF, FLAC, OGG, Opus (et M4A sur Mac). PLAY/PAUSE, CUE façon CDJ, temps
-  écoulé et restant, barre de position.
-- **Barre d'état** : version, système, et l'état réel de la sortie audio (fréquence, tampon, latence,
-  charge, décrochages).
+- **Decks A et B** : chargement (bouton, glisser-déposer, double-clic dans la bibliothèque), PLAY/PAUSE,
+  CUE façon CDJ, jog inspiré de Serato (scratch, nudge), pitch (±6 à ±50 %), 8 hot cues, boucles,
+  saut de temps, quantize, waveforms 3 bandes qui défilent et vue du morceau entier.
+- **Tempo** : BPM du morceau (analyse ou saisie au 0,01), horloge Master (Interne, Deck A, Deck B, Externe),
+  TAP, SYNC avec la phase (×2 / ×½), **Key Lock**.
+- **Mixer** : gain, EQ 3 bandes isolateur, filtre, volumes, crossfader (2 courbes), Master protégé,
+  préécoute au casque sur les sorties 3-4 (DDJ-FLX10).
+- **Bibliothèque** : import de dossiers, tags, recherche, tri, historique, playlists, analyse automatique
+  (BPM, grille, tonalité Camelot), hot cues et grille gardés.
+- **Stems** : séparation Vocals / Melody / Bass / Drums (MDX-Net), cache, STEMS MIXER et pads STEMS.
+- **Effets** : 2 unités (ECHO, REVERB, FLANGER, PHASER, ROLL, CRUSH) calées sur le BPM.
+- **Sampler** : 8 pads, 8 sons de départ, vos propres sons.
+- **MIDI** : MIDI Learn et préréglage **Pioneer DDJ-FLX10** (avec les LED).
+
+## Premiers pas
+
+1. **Settings** : choisissez la sortie audio (le DDJ-FLX10 si vous l'utilisez) ; le casque passe tout seul
+   sur les sorties 3-4.
+2. **Bibliothèque** → **Importer…** : choisissez votre dossier de musique. L'analyse (BPM, grille, tonalité)
+   se fait ensuite en arrière-plan.
+3. Double-cliquez sur un morceau (ou glissez-le sur un deck), puis PLAY.
+4. Pour caler deux morceaux : **MASTER** sur le deck de référence, **SYNC** sur l'autre.
+5. Pour enchaîner après un autre DJ : panneau **BPM MANUEL**, tapez **TAP** sur ses temps (ou saisissez
+   son BPM), puis **SYNC** ; calez la phase à l'oreille avec **PHASE ◀ ▶**.
+6. **Stems** : **PRÉPARER** dans le STEMS MIXER (la première fois, les modèles se téléchargent, ≈ 90 Mo).
+7. **DDJ-FLX10** : branchez-le, il est reconnu tout seul (bouton **MIDI** pour vérifier ou changer un lien).
 
 Les réglages sont enregistrés dans `~/Library/Application Support/DOC DJ STUDIO/` (macOS) ou
 `%APPDATA%\DOC DJ STUDIO\` (Windows).
 
 ## Compiler soi-même
 
-Prérequis : [CMake](https://cmake.org) 3.22 ou plus, plus **Xcode** (macOS) ou **Visual Studio 2022 ou plus**
-avec « Développement Desktop en C++ » (Windows). JUCE 9 et Catch2 sont téléchargés automatiquement.
+Prérequis : [CMake](https://cmake.org) 3.24 ou plus, plus **Xcode** (macOS) ou **Visual Studio 2022 ou plus**
+avec « Développement Desktop en C++ » (Windows). JUCE 9, Catch2, Signalsmith Stretch, TagLib, pocketfft et
+ONNX Runtime sont téléchargés automatiquement (sous Linux, il faut en plus SQLite : `libsqlite3-dev`).
 
 macOS (Terminal) :
 

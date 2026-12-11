@@ -2,6 +2,19 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [1.0.0] - Étapes 20 et 21 : stabilité, version à partager
+
+### Ajouté
+
+- Tests de charge et de robustesse du rendu audio (voir docs/TESTING.md).
+- Guide de premiers pas dans le README, licences des bibliothèques à jour.
+
+### Changé
+
+- Key Lock : un seul redémarrage par bloc audio (les autres attendent un bloc, sans coupure) :
+  le pire bloc est presque deux fois plus léger.
+- Sortie protégée : un bloc qui contiendrait une valeur folle sort en silence.
+
 ## [0.10.0] - Étapes 18 et 19 : MIDI Learn et Pioneer DDJ-FLX10
 
 ### Ajouté

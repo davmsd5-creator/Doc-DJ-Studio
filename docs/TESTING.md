@@ -201,3 +201,10 @@ le test à l'oreille sur Mac et sur PC reste nécessaire.
   10 crans = 10/5760 de tour), SYNC, KEY SYNC, CUE casque, BEAT FX (ON, choix, voie, dosage), ACTIVE PART ;
 - bibliothèque : BROWSE (+3 puis −1) et LOAD ;
 - MIDI Learn : une note reliée à CUE du Deck B ; un fader 14 bits refuse une note et prend un CC.
+
+## Étapes 20 et 21
+
+- charge : 20 s de rendu avec 2 decks (Key Lock, stems, SYNC), 2 effets et le sampler, hot cues et sampler
+  déclenchés en route : rendu au moins 3 fois plus rapide que le temps réel (mesuré ≈ 30 fois sous Linux) ;
+- robustesse : 20 000 commandes et réglages au hasard, rendus par blocs de 160 à 480 échantillons :
+  aucune valeur folle, jamais au-dessus de 0 dBFS, aucune allocation.

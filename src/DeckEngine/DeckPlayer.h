@@ -105,8 +105,12 @@ namespace docdj
         double getLoopStart() const noexcept { return loopStart; }
         double getLoopEnd() const noexcept { return loopEnd; }
 
-        /** Écrit le son du deck (stéréo) dans left et right. */
-        void render (float* left, float* right, int numSamples) noexcept;
+        /** Écrit le son du deck (stéréo) dans left et right.
+            allowReseed = false : si le Key Lock doit repartir (saut, départ), ce bloc reste en lecture
+            simple et le Key Lock repart au bloc suivant (pour ne pas cumuler deux départs coûteux). */
+        void render (float* left, float* right, int numSamples, bool allowReseed = true) noexcept;
+        /** Le dernier rendu a relancé le Key Lock (le calcul le plus lourd du deck). */
+        bool didReseed() const noexcept { return reseeded; }
 
         const LoadedTrack* getTrack() const noexcept { return track; }
         const StemSet* getStems() const noexcept     { return stems; }
@@ -166,6 +170,7 @@ namespace docdj
 
         // Key Lock
         bool keyLockWanted = false;
+        bool reseeded = false;
         std::unique_ptr<KeyLock> keyLock;
 
         JUCE_DECLARE_NON_COPYABLE (DeckPlayer)

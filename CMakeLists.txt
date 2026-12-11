@@ -5,14 +5,14 @@
 # Projet principal : logiciel DJ pour macOS et Windows, construit etape par
 # etape (voir docs/ROADMAP.md).
 
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.24)
 
 # Version minimale de macOS (sans effet sur Windows). JUCE 9 et Xcode 27
 # ne descendent plus en dessous de macOS 12. A definir avant project().
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Version minimale de macOS")
 
 project(DocDJStudio
-    VERSION 0.10.0
+    VERSION 1.0.0
     DESCRIPTION "DOC DJ STUDIO, logiciel DJ personnel"
     HOMEPAGE_URL "https://github.com/davmsd5-creator/Doc-DJ-Studio"
     LANGUAGES C CXX)
@@ -20,7 +20,7 @@ project(DocDJStudio
 set(DOCDJ_PRODUCT_NAME "DOC DJ STUDIO")
 set(DOCDJ_COMPANY_NAME "DOC ART")
 set(DOCDJ_BUNDLE_ID "com.docart.docdjstudio")
-set(DOCDJ_MILESTONE "Étapes 18 et 19")
+set(DOCDJ_MILESTONE "Version 1.0")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

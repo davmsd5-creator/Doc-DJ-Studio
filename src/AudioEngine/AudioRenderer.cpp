@@ -4,6 +4,8 @@
 
 #include "AudioEngine/AudioRenderer.h"
 
+#include <cmath>
+
 #include "BPMEngine/BpmMath.h"
 #include "StemsEngine/StemSet.h"
 
@@ -88,13 +90,18 @@ namespace docdj
                 applyDeckControls (d, source);
             forcePhaseAlign = false;
 
+            // Un seul départ de Key Lock par bloc (le calcul le plus lourd) : les autres attendent un bloc.
+            bool reseedUsed = false;
             for (size_t d = 0; d < decks.size(); ++d)
             {
                 active[d] = decks[d].getTrack() != nullptr;
                 if (active[d])
+                {
                     decks[d].render (deckBuffers.getWritePointer ((int) (2 * d)),
                                      deckBuffers.getWritePointer ((int) (2 * d + 1)),
-                                     blockSize);
+                                     blockSize, ! reseedUsed);
+                    reseedUsed = reseedUsed || decks[d].didReseed();
+                }
             }
 
             clock.advance (blockSize);
@@ -134,6 +141,16 @@ namespace docdj
         }
 
         testTone.addTo (outputs, juce::jmin (numChannels, masterChannels), numSamples);
+
+        // Sécurité : jamais de valeur folle vers les enceintes ou le casque (ce bloc sort en silence).
+        for (int channel = 0; channel < numChannels; ++channel)
+            if (auto* out = outputs[channel])
+                for (int i = 0; i < numSamples; ++i)
+                    if (! std::isfinite (out[i]))
+                    {
+                        juce::FloatVectorOperations::clear (out, numSamples);
+                        break;
+                    }
         testToneAudible.store (testTone.isAudible(), std::memory_order_relaxed);
 
         publishFeedback();

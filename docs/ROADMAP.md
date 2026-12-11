@@ -24,8 +24,8 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 17 bis | Sampler (présent dans la maquette) | Fait (v0.9.0) |
 | 18 | MIDI Learn | Fait (v0.10.0) |
 | 19 | Tests avec le Pioneer DDJ-FLX10 | Préréglage fait (v0.10.0), essai sur le contrôleur à faire |
-| 20 | Optimisation CPU et stabilité | À venir |
-| 21 | Versions Windows et macOS à partager | À venir |
+| 20 | Optimisation CPU et stabilité | Fait (v1.0.0) |
+| 21 | Versions Windows et macOS à partager | Fait (v1.0.0) |
 
 ## Jalon 1 (étapes 1 et 2) : validé le 5 décembre 2026
 
@@ -161,3 +161,16 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
 - [x] Tests : préréglage (messages officiels), faders 14 bits, jog, boutons, effets, stems, bibliothèque, MIDI Learn.
 - [ ] Essai par DOC ART avec son DDJ-FLX10 : sens et vitesse du jog (5760 crans par tour supposés),
       LED, VOLUME MASTER et casque (réglés par le contrôleur lui-même, pas par le logiciel).
+
+## Étapes 20 et 21 : stabilité et version 1.0
+
+- [x] Test de charge : 2 decks avec Key Lock, stems, SYNC, 2 effets et le sampler : ≈ 3,5 % d'un cœur
+      en moyenne (Linux, machine de développement).
+- [x] Un seul départ de Key Lock par bloc audio (le calcul le plus lourd) : le pire bloc passe de 56 %
+      à 31 % du temps disponible (tampon de 256).
+- [x] Test de robustesse : 20 000 commandes et réglages au hasard (sauts, boucles, hot cues, SYNC,
+      Key Lock, scratch, stems, effets) : jamais de valeur folle ni au-dessus de 0 dBFS, aucune allocation.
+- [x] Sécurité de sortie : un bloc qui contiendrait une valeur folle sort en silence.
+- [x] Version 1.0.0 publiée dans Releases (macOS universel avec ONNX Runtime dans l'app, Windows 64 bits
+      avec ses .dll), guide de premiers pas dans le README.
+- [ ] Essais de DOC ART (Mac, DDJ-FLX10, vraie musique), puis corrections.

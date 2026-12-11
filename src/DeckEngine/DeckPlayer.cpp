@@ -466,8 +466,9 @@ namespace docdj
         }
     }
 
-    void DeckPlayer::render (float* left, float* right, int numSamples) noexcept
+    void DeckPlayer::render (float* left, float* right, int numSamples, bool allowReseed) noexcept
     {
+        reseeded = false;
         if (track == nullptr)
         {
             juce::FloatVectorOperations::clear (left, numSamples);
@@ -487,7 +488,8 @@ namespace docdj
         }
         useStems = stems != nullptr && ! allUnity;
 
-        const bool keyLocked = keyLockWanted && keyLock != nullptr && ! scratching && ! rampingSpeed
+        const bool waitingForReseed = keyLock != nullptr && (keyLock->needsReseed || ! keyLock->wasActive) && ! allowReseed;
+        const bool keyLocked = keyLockWanted && keyLock != nullptr && ! scratching && ! rampingSpeed && ! waitingForReseed
                                && increment > 0.0 && tempoRatio <= maxKeyLockRatio && tempoRatio >= 1.0 / maxKeyLockRatio
                                && (gain > 0.0f || targetGain > 0.0f) && numSamples <= (int) keyLock->outLeft.size();
 
@@ -495,7 +497,7 @@ namespace docdj
             renderKeyLocked (left, right, numSamples);
         else
         {
-            if (keyLock != nullptr && keyLock->wasActive)
+            if (keyLock != nullptr && keyLock->wasActive && ! waitingForReseed)
             {
                 keyLock->wasActive = false;
                 keyLock->needsReseed = true;
@@ -601,6 +603,7 @@ namespace docdj
             k.inputFraction = 0.0;
             k.needsReseed = false;
             k.wasActive = true;
+            reseeded = true;
             speed = increment;
         }
 
