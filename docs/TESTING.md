@@ -227,7 +227,10 @@ le test à l'oreille sur Mac et sur PC reste nécessaire.
   au code de référence PyTorch** sur une tranche réelle (DOCDJ_ROFORMER_CKPT, DOCDJ_ROFORMER_REF) :
   accord de 64,7 dB ;
 - la qualité de séparation elle-même est mesurée par le banc d'essai de tests/tools/stems-eval
-  (résultats dans docs/STEMS.md).
+  (résultats dans docs/STEMS.md) ;
+- charge (machine de développement, 2 cœurs, tampon de 256) : ≈ 6 % d'un cœur en moyenne avec 2 decks
+  en Key Lock, stems, SYNC, un effet sur la voix et un sur tout le deck ; un saut (hot cue) avec la voix
+  à part coûte ≈ 60 à 85 % d'un bloc (deux fois la version 1.0, le Stretch traite 4 canaux).
 
 Essais à faire par DOC ART sur son Mac : les quatre onglets de pads des deux decks, le déplacement des pads,
 la saisie du BPM, la banque de samples (import, glisser-déposer, synchro), les effets sur VOCAL / INSTRU,

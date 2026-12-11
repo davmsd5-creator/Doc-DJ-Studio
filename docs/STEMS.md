@@ -53,9 +53,17 @@ prend plusieurs minutes par mélange : seuls les tests les plus difficiles ont �
 | --- | --- | --- | --- |
 | T3 voix + cordes | 2,5 / 22,2 | 15,2 / 27,6 | **16,6 / 31,5** |
 | T6 instrumental dense | 4,2 / 22,2 | 12,4 / 24,7 | **14,6 / 30,5** |
+| T4 voix + chœurs + morceau | 5,8 / 26,0 | 8,0 / 26,9 | **13,2 / 28,1** |
+
+Fuites à vide (voix séparée sur un morceau **sans voix** ; plus bas = mieux) :
+
+| Morceau sans voix | Version 1.0 | Qualité rapide | **BS-RoFormer** |
+| --- | --- | --- | --- |
+| valse (accordéon, mélodie chantante) | −26,3 dB | −50,5 dB | **−100,0 dB** (rien ne passe) |
+| orchestre à cordes | −32,8 dB | −41,8 dB | **−58,8 dB** |
 
 Le minimum spectral BS-RoFormer + Voc FT fait moins bien que BS-RoFormer seul (T3 : 15,7 / 30,3 ;
-T6 : 13,0 / 27,9) : il n'a pas été retenu.
+T6 : 13,0 / 27,9 ; T4 : 8,3 / 28,9) : il n'a pas été retenu.
 
 **Choix :**
 

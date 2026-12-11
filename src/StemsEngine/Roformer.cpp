@@ -320,7 +320,8 @@ namespace docdj
         public:
             Pool()
             {
-                const auto n = juce::jlimit (1, 32, (int) std::thread::hardware_concurrency());
+                // Un cœur reste libre pour l'interface (le son a sa propre priorité temps réel).
+                const auto n = juce::jlimit (1, 32, (int) std::thread::hardware_concurrency() - 1);
                 for (int i = 1; i < n; ++i)
                     workers.emplace_back ([this] { loop(); });
             }
