@@ -171,6 +171,8 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
 - [x] Test de robustesse : 20 000 commandes et réglages au hasard (sauts, boucles, hot cues, SYNC,
       Key Lock, scratch, stems, effets) : jamais de valeur folle ni au-dessus de 0 dBFS, aucune allocation.
 - [x] Sécurité de sortie : un bloc qui contiendrait une valeur folle sort en silence.
-- [x] Version 1.0.0 publiée dans Releases (macOS universel avec ONNX Runtime dans l'app, Windows 64 bits
-      avec ses .dll), guide de premiers pas dans le README.
+- [x] Version 1.0.0 prête et compilée par GitHub Actions (macOS universel avec ONNX Runtime dans l'app,
+      Windows 64 bits avec ses .dll), guide de premiers pas dans le README.
+- [ ] Publication dans Releases : le tag v1.0.0 n'a pas pu être envoyé depuis la session de Claude ;
+      DOC ART le crée depuis GitHub (Releases → Draft a new release → tag v1.0.0 sur main → Publish).
 - [ ] Essais de DOC ART (Mac, DDJ-FLX10, vraie musique), puis corrections.
