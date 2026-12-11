@@ -53,3 +53,44 @@ FetchContent_Declare(taglib
     GIT_SHALLOW    TRUE
     GIT_PROGRESS   TRUE)
 FetchContent_MakeAvailable(taglib)
+
+# Stems (etapes 14 a 16) : pocketfft (BSD-3, en-tete seul) pour les STFT de toutes tailles...
+FetchContent_Declare(pocketfft
+    GIT_REPOSITORY https://github.com/mreineck/pocketfft.git
+    GIT_TAG        cpp
+    GIT_SHALLOW    TRUE
+    GIT_PROGRESS   TRUE)
+FetchContent_MakeAvailable(pocketfft)
+
+# ... et ONNX Runtime (MIT), binaires officiels. On ne s'y lie pas : la bibliotheque est
+# copiee a cote de l'application et ouverte au moment de separer des stems. Si elle manque
+# ou ne s'ouvre pas, le logiciel marche quand meme (sans stems) et le dit.
+set(DOCDJ_ORT_VERSION "1.22.0")
+if (APPLE)
+    set(_docdj_ort_archive "onnxruntime-osx-universal2-${DOCDJ_ORT_VERSION}.tgz")
+    set(DOCDJ_ORT_LIBRARIES "lib/libonnxruntime.${DOCDJ_ORT_VERSION}.dylib")
+elseif (WIN32)
+    set(_docdj_ort_archive "onnxruntime-win-x64-${DOCDJ_ORT_VERSION}.zip")
+    set(DOCDJ_ORT_LIBRARIES "lib/onnxruntime.dll" "lib/onnxruntime_providers_shared.dll")
+else()
+    set(_docdj_ort_archive "onnxruntime-linux-x64-${DOCDJ_ORT_VERSION}.tgz")
+    set(DOCDJ_ORT_LIBRARIES "lib/libonnxruntime.so.${DOCDJ_ORT_VERSION}")
+endif()
+FetchContent_Declare(onnxruntime
+    URL https://github.com/microsoft/onnxruntime/releases/download/v${DOCDJ_ORT_VERSION}/${_docdj_ort_archive})
+FetchContent_MakeAvailable(onnxruntime)
+
+# Copie ONNX Runtime a cote d'un executable (dans Contents/Frameworks pour une app macOS).
+function(docdj_copy_onnxruntime target)
+    foreach(library ${DOCDJ_ORT_LIBRARIES})
+        if (APPLE AND ARGV1 STREQUAL "BUNDLE")
+            add_custom_command(TARGET ${target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Frameworks"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/${library}"
+                        "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Frameworks/")
+        else()
+            add_custom_command(TARGET ${target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/${library}" "$<TARGET_FILE_DIR:${target}>/")
+        endif()
+    endforeach()
+endfunction()

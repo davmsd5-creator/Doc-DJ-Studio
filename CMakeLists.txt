@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Version minimale de macOS")
 
 project(DocDJStudio
-    VERSION 0.7.0
+    VERSION 0.8.0
     DESCRIPTION "DOC DJ STUDIO, logiciel DJ personnel"
     HOMEPAGE_URL "https://github.com/davmsd5-creator/Doc-DJ-Studio"
     LANGUAGES C CXX)
@@ -20,7 +20,7 @@ project(DocDJStudio
 set(DOCDJ_PRODUCT_NAME "DOC DJ STUDIO")
 set(DOCDJ_COMPANY_NAME "DOC ART")
 set(DOCDJ_BUNDLE_ID "com.docart.docdjstudio")
-set(DOCDJ_MILESTONE "Étapes 12 et 13")
+set(DOCDJ_MILESTONE "Étapes 14 à 16")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -59,6 +59,8 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/TagReader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/MusicLibrary.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/LibraryScanner.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/StemSeparator.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/StemsService.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckEngine/DeckPlayer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Mixer/MixerParameters.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Mixer/ChannelStrip.cpp
@@ -85,6 +87,7 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/JogWheel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/BpmPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/LibraryComponent.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/StemsPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MainComponent.cpp)
 
 target_include_directories(DocDJShared INTERFACE
@@ -99,7 +102,9 @@ target_compile_definitions(DocDJShared INTERFACE
 # TagLib ne donne ses dossiers d'en-tetes qu'a l'installation : on les ajoute ici.
 target_include_directories(DocDJShared INTERFACE
     ${taglib_SOURCE_DIR}/taglib
-    ${taglib_SOURCE_DIR}/taglib/toolkit)
+    ${taglib_SOURCE_DIR}/taglib/toolkit
+    ${pocketfft_SOURCE_DIR}
+    ${onnxruntime_SOURCE_DIR}/include)
 
 if (WIN32)
     target_link_libraries(DocDJShared INTERFACE winsqlite3)
@@ -112,6 +117,7 @@ endif()
 target_link_libraries(DocDJShared INTERFACE
     juce::juce_audio_utils
     juce::juce_dsp
+    juce::juce_cryptography
     signalsmith-stretch
     tag
     juce::juce_recommended_config_flags
@@ -133,9 +139,17 @@ target_sources(DocDJStudio PRIVATE
     src/App/Main.cpp
     src/App/MainWindow.cpp
     src/App/DeckAudioLink.cpp
-    src/App/LibraryDeckLink.cpp)
+    src/App/LibraryDeckLink.cpp
+    src/App/StemsDeckLink.cpp)
 
 target_link_libraries(DocDJStudio PRIVATE DocDJShared)
+
+# ONNX Runtime (stems) a cote de l'application : dans Contents/Frameworks sur macOS.
+if (APPLE)
+    docdj_copy_onnxruntime(DocDJStudio BUNDLE)
+else()
+    docdj_copy_onnxruntime(DocDJStudio)
+endif()
 
 if (CMAKE_GENERATOR STREQUAL "Xcode")
     # Signature locale (ad hoc) : aucun compte developpeur Apple n'est necessaire.

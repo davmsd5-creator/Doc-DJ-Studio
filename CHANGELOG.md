@@ -2,6 +2,20 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [0.8.0] - Étapes 14 à 16 : stems
+
+### Ajouté
+
+- **Stems** : bouton PRÉPARER dans le STEMS MIXER. Le morceau du deck est séparé en Vocals, Melody,
+  Bass et Drums en arrière-plan (quelques minutes selon l'ordinateur), pendant qu'il continue de jouer.
+  La première fois, les modèles (≈ 90 Mo) sont téléchargés depuis GitHub.
+- Les stems préparés sont gardés sur le disque : au prochain chargement, ils sont là tout de suite.
+- **STEMS MIXER** : niveau, Mute (M) et Solo (S) de chaque stem pour les decks A et B, avancement
+  et temps restant, taille du cache et bouton « Vider ».
+- **Pads STEMS** sur chaque deck (bouton CUE / STEM à gauche des pads) : pads 1 à 4 = couper
+  Vocals, Melody, Bass, Drums ; pads 5 à 8 = solo.
+- Windows : ONNX Runtime est livré à côté de l'application (fichiers .dll dans le zip).
+
 ## [0.7.0] - Étapes 12 et 13 : bibliothèque musicale et analyse
 
 ### Ajouté

@@ -17,9 +17,9 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 11 | Interface graphique (waveforms, jog façon Serato, dessin original) | Fait (v0.6.0) |
 | 12 | Bibliothèque musicale | Fait (v0.7.0) |
 | 13 | Analyse BPM et Beatgrid | Fait (v0.7.0) |
-| 14 | Stems Engine | À venir |
-| 15 | Stems Pads | À venir |
-| 16 | Stem Mixer | À venir |
+| 14 | Stems Engine | Fait (v0.8.0) |
+| 15 | Stems Pads | Fait (v0.8.0) |
+| 16 | Stem Mixer | Fait (v0.8.0) |
 | 17 | Effets DJ | À venir |
 | 17 bis | Sampler (présent dans la maquette) | À venir |
 | 18 | MIDI Learn | À venir |
@@ -118,3 +118,17 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
       retrait), tags, import d'un dossier ; analyse sur des morceaux de synthèse (5 tempos de 93,5 à 174 BPM,
       un motif piège avec basse en impulsions, La mineur, Ré majeur).
 - [ ] Essai par DOC ART avec sa propre musique (précision du BPM et de la grille sur de vrais morceaux).
+
+## Étapes 14 à 16 : stems
+
+- [x] Séparation en arrière-plan avec MDX-Net (KUIELab) par ONNX Runtime : Vocals, Drums, Bass ;
+      Melody = original − (Vocals + Drums + Bass), donc la somme des 4 redonne toujours le morceau.
+- [x] Modèles téléchargés une fois (≈ 90 Mo, vérifiés par empreinte), cache des stems sur disque
+      (Ogg Vorbis ≈ 224 kbit/s) : un morceau déjà préparé retrouve ses stems tout de suite.
+- [x] Le morceau joue normalement pendant la séparation ; les stems arrivent sans coupure.
+- [x] Pads STEMS sur chaque deck (1-4 : couper Vocals, Melody, Bass, Drums ; 5-8 : solo).
+- [x] STEMS MIXER : préparer / annuler, avancement et temps restant, niveau, Mute, Solo, cache (taille, vider).
+- [x] Tests : STFT aller-retour (4096, 6144, 16384), découpage en tranches sans trace aux jointures,
+      vraie séparation des 3 modèles sur un mélange de synthèse (fait à la main : les modèles ne sont pas
+      sur GitHub), cache écrit puis relu, Melody = le reste, lecture des stems sans allocation.
+- [ ] Essai par DOC ART sur son Mac (temps de séparation, qualité sur ses morceaux).

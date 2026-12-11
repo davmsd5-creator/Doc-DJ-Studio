@@ -71,6 +71,8 @@ namespace docdj
         juce::Slider pitchFader;
         juce::TextButton rangeButton, syncButton, masterButton, keyLockButton, quantizeButton, bpmButton;
         std::array<juce::TextButton, 8> hotCuePads;
+        juce::TextButton padModeButton;
+        bool stemPads = false;   // pads : hot cues, ou mute (1-4) et solo (5-8) des stems
         juce::TextButton jumpBackButton, halveButton, loopButton, doubleButton, loopInButton, loopOutButton,
                          reloopButton, jumpForwardButton;
         TransportButton cueButton, playButton;

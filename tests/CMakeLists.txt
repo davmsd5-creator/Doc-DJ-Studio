@@ -20,7 +20,8 @@ target_sources(DocDJTests PRIVATE
     unit/MixerTests.cpp
     unit/TempoSyncTests.cpp
     unit/AnalysisTests.cpp
-    unit/LibraryTests.cpp)
+    unit/LibraryTests.cpp
+    unit/StemsTests.cpp)
 
 # Fichiers audio de test (petits, generes pour l'occasion : voir data/README.md).
 target_compile_definitions(DocDJTests PRIVATE
@@ -29,5 +30,7 @@ target_compile_definitions(DocDJTests PRIVATE
 target_link_libraries(DocDJTests PRIVATE
     DocDJShared
     Catch2::Catch2WithMain)
+
+docdj_copy_onnxruntime(DocDJTests)
 
 add_test(NAME DocDJTests COMMAND DocDJTests)

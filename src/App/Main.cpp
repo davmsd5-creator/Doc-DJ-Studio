@@ -8,6 +8,7 @@
 
 #include "App/DeckAudioLink.h"
 #include "App/LibraryDeckLink.h"
+#include "App/StemsDeckLink.h"
 #include "MusicLibrary/LibraryScanner.h"
 #include "App/MainWindow.h"
 #include "AudioEngine/AudioEngine.h"
@@ -69,7 +70,12 @@ namespace docdj
                         analysis->analyse (file);
             };
 
+            // Stems (étapes 14 à 16) : cache et modèles dans le dossier de l'application.
+            stems = std::make_unique<StemsService> (MusicLibrary::getDefaultFile().getParentDirectory());
+            stemsDeckLink = std::make_unique<StemsDeckLink> (*deckManager, *audioEngine, *stems);
+
             services.engine = audioEngine.get();
+            services.stems = stems.get();
             services.decks = deckManager.get();
             services.library = library->isOpen() ? library.get() : nullptr;
             services.scanner = scanner.get();
@@ -110,6 +116,8 @@ namespace docdj
             // les traductions et l'apparence.
             mainWindow = nullptr;
             libraryDeckLink = nullptr;
+            stemsDeckLink = nullptr;
+            stems = nullptr;
             analysis = nullptr;
             scanner = nullptr;
             library = nullptr;
@@ -166,6 +174,8 @@ namespace docdj
         std::unique_ptr<LibraryScanner> scanner;
         std::unique_ptr<AnalysisService> analysis;
         std::unique_ptr<LibraryDeckLink> libraryDeckLink;
+        std::unique_ptr<StemsService> stems;
+        std::unique_ptr<StemsDeckLink> stemsDeckLink;
         AppServices services;
         std::unique_ptr<MainWindow> mainWindow;
     };

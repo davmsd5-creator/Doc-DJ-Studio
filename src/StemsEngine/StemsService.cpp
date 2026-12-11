@@ -1,0 +1,331 @@
+// DOC DJ STUDIO, logiciel DJ personnel
+// Copyright (C) 2026 DOC ART
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "StemsEngine/StemsService.h"
+
+#include <juce_cryptography/juce_cryptography.h>
+
+namespace docdj
+{
+    namespace
+    {
+        const char* const partNames[] = { "vocals", "drums", "bass" };
+    }
+
+    StemsService::StemsService (juce::File appFolder, std::unique_ptr<ISeparator> customSeparator)
+        : juce::Thread ("Stems"),
+          stemsFolder (appFolder.getChildFile ("Stems")),
+          modelFolder (appFolder.getChildFile ("Models")),
+          separator (std::move (customSeparator))
+    {
+        usesMdxModels = separator == nullptr;
+        if (separator == nullptr)
+            separator = std::make_unique<MdxSeparator> (modelFolder);
+        formats.registerBasicFormats();
+    }
+
+    StemsService::~StemsService()
+    {
+        cancelPendingUpdate();
+        stopThread (8000);
+    }
+
+    juce::File StemsService::cacheFolderFor (const juce::File& file) const
+    {
+        const auto key = file.getFullPathName() + "|" + juce::String (file.getSize()) + "|"
+                         + juce::String (file.getLastModificationTime().toMilliseconds());
+        return stemsFolder.getChildFile (juce::MD5 (key.toUTF8()).toHexString());
+    }
+
+    bool StemsService::hasCachedStems (const juce::File& file) const
+    {
+        return cacheFolderFor (file).getChildFile ("ok").existsAsFile();
+    }
+
+    bool StemsService::areModelsInstalled() const
+    {
+        for (const auto& model : MdxModel::all())
+            if (modelFolder.getChildFile (model.fileName).getSize() != model.size)
+                return false;
+        return true;
+    }
+
+    juce::int64 StemsService::getCacheBytes() const
+    {
+        juce::int64 total = 0;
+        for (const auto& entry : juce::RangedDirectoryIterator (stemsFolder, true, "*", juce::File::findFiles))
+            total += entry.getFileSize();
+        return total;
+    }
+
+    void StemsService::clearCache()
+    {
+        stemsFolder.deleteRecursively();
+    }
+
+    void StemsService::request (int deck, std::shared_ptr<const LoadedTrack> track, bool separateIfMissing)
+    {
+        if (deck < 0 || deck >= kMaxDecks || track == nullptr)
+            return;
+        {
+            const std::lock_guard guard (lock);
+            jobs.erase (std::remove_if (jobs.begin(), jobs.end(), [deck] (const Job& j) { return j.deck == deck; }), jobs.end());
+            const auto id = ++nextId;
+            currentJob[(size_t) deck] = id;
+            jobs.push_back ({ deck, std::move (track), separateIfMissing, id });
+            statuses[(size_t) deck] = { State::waiting, 0.0f, juce::String::fromUTF8 ("En attente…") };
+        }
+        if (! isThreadRunning())
+            startThread (juce::Thread::Priority::low);
+        notify();
+    }
+
+    void StemsService::cancel (int deck)
+    {
+        if (deck < 0 || deck >= kMaxDecks)
+            return;
+        const std::lock_guard guard (lock);
+        jobs.erase (std::remove_if (jobs.begin(), jobs.end(), [deck] (const Job& j) { return j.deck == deck; }), jobs.end());
+        currentJob[(size_t) deck] = 0;
+        statuses[(size_t) deck] = {};
+    }
+
+    StemsService::Status StemsService::getStatus (int deck) const
+    {
+        const std::lock_guard guard (lock);
+        return deck >= 0 && deck < kMaxDecks ? statuses[(size_t) deck] : Status {};
+    }
+
+    bool StemsService::isCurrent (const Job& job) const
+    {
+        const std::lock_guard guard (lock);
+        return currentJob[(size_t) job.deck] == job.id && ! threadShouldExit();
+    }
+
+    void StemsService::setStatus (int deck, State state, float progress, const juce::String& message)
+    {
+        const std::lock_guard guard (lock);
+        statuses[(size_t) deck] = { state, progress, message };
+    }
+
+    void StemsService::run()
+    {
+        while (! threadShouldExit())
+        {
+            Job job;
+            {
+                const std::lock_guard guard (lock);
+                if (! jobs.empty())
+                {
+                    job = jobs.front();
+                    jobs.pop_front();
+                }
+            }
+            if (job.track == nullptr)
+            {
+                wait (1000);
+                continue;
+            }
+            process (job);
+        }
+    }
+
+    void StemsService::process (const Job& job)
+    {
+        const auto& track = *job.track;
+        const auto folder = cacheFolderFor (track.info.file);
+        juce::AudioBuffer<float> parts[3];
+
+        if (folder.getChildFile ("ok").existsAsFile())
+        {
+            setStatus (job.deck, State::loading, 0.0f, juce::String::fromUTF8 ("Lecture du cache…"));
+            if (readCache (folder, track, parts) && isCurrent (job))
+            {
+                auto stems = buildStemSet (track, std::move (parts[0]), std::move (parts[1]), std::move (parts[2]));
+                setStatus (job.deck, State::ready, 1.0f, juce::String::fromUTF8 ("Stems prêts"));
+                const std::lock_guard guard (lock);
+                ready.emplace_back (job.deck, job.track, std::move (stems));
+                triggerAsyncUpdate();
+                return;
+            }
+        }
+
+        if (! job.separate || ! isCurrent (job))
+        {
+            setStatus (job.deck, State::idle, 0.0f);
+            return;
+        }
+
+        juce::String error;
+        if (usesMdxModels && ! areModelsInstalled() && ! downloadModels (job, error))
+        {
+            setStatus (job.deck, State::failed, 0.0f, error);
+            return;
+        }
+
+        // Séparation à 44,1 kHz, puis retour à la fréquence du morceau.
+        setStatus (job.deck, State::separating, 0.0f, juce::String::fromUTF8 ("Séparation…"));
+        const auto rate = track.info.sampleRate;
+        const auto mix = resampleBuffer (track.audio, rate, MdxModel::sampleRate);
+        juce::AudioBuffer<float> separated[3];
+        const auto started = juce::Time::getMillisecondCounterHiRes();
+        const bool ok = separator->separate (mix, separated[0], separated[1], separated[2], [this, &job, started] (float p)
+        {
+            const auto elapsed = (juce::Time::getMillisecondCounterHiRes() - started) / 1000.0;
+            juce::String message = juce::String::fromUTF8 ("Séparation… ") + juce::String (juce::roundToInt (p * 100.0f)) + " %";
+            if (p > 0.05f)
+                message << juce::String::fromUTF8 (" (reste ≈ ") << juce::roundToInt (elapsed / p * (1.0f - p)) << " s)";
+            setStatus (job.deck, State::separating, p, message);
+            return isCurrent (job);
+        }, error);
+
+        if (! ok)
+        {
+            if (isCurrent (job))
+                setStatus (job.deck, State::failed, 0.0f, error.isNotEmpty() ? error : juce::String::fromUTF8 ("Séparation impossible"));
+            return;
+        }
+
+        for (int i = 0; i < 3; ++i)
+            parts[i] = resampleBuffer (separated[i], MdxModel::sampleRate, rate, track.audio.getNumSamples());
+        writeCache (folder, rate, parts);
+
+        if (! isCurrent (job))
+            return;
+        auto stems = buildStemSet (track, std::move (parts[0]), std::move (parts[1]), std::move (parts[2]));
+        setStatus (job.deck, State::ready, 1.0f, juce::String::fromUTF8 ("Stems prêts"));
+        const std::lock_guard guard (lock);
+        ready.emplace_back (job.deck, job.track, std::move (stems));
+        triggerAsyncUpdate();
+    }
+
+    std::shared_ptr<StemSet> StemsService::buildStemSet (const LoadedTrack& track, juce::AudioBuffer<float> vocals,
+                                                         juce::AudioBuffer<float> drums, juce::AudioBuffer<float> bass)
+    {
+        auto stems = std::make_shared<StemSet>();
+        const auto length = track.audio.getNumSamples();
+        auto fit = [length] (juce::AudioBuffer<float>& b)
+        {
+            b.setSize (2, length, true, true, false);
+        };
+        fit (vocals);
+        fit (drums);
+        fit (bass);
+
+        // Melody = original − (Vocals + Drums + Bass) : la somme des 4 redonne le morceau exact.
+        juce::AudioBuffer<float> melody (2, length);
+        for (int c = 0; c < 2; ++c)
+        {
+            melody.copyFrom (c, 0, track.audio, c, 0, length);
+            for (auto* part : { &vocals, &drums, &bass })
+                melody.addFrom (c, 0, *part, c, 0, length, -1.0f);
+        }
+        stems->audio[StemSet::vocals] = std::move (vocals);
+        stems->audio[StemSet::melody] = std::move (melody);
+        stems->audio[StemSet::bass] = std::move (bass);
+        stems->audio[StemSet::drums] = std::move (drums);
+        return stems;
+    }
+
+    bool StemsService::readCache (const juce::File& folder, const LoadedTrack& track, juce::AudioBuffer<float> (&parts)[3]) const
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (folder.getChildFile (juce::String (partNames[i]) + ".ogg")));
+            if (reader == nullptr)
+                return false;
+            parts[i].setSize (2, track.audio.getNumSamples());
+            parts[i].clear();
+            reader->read (&parts[i], 0, (int) juce::jmin ((juce::int64) track.audio.getNumSamples(), reader->lengthInSamples), 0, true, true);
+        }
+        return true;
+    }
+
+    bool StemsService::writeCache (const juce::File& folder, double sampleRate, const juce::AudioBuffer<float> (&parts)[3]) const
+    {
+        folder.createDirectory();
+        juce::OggVorbisAudioFormat ogg;
+        for (int i = 0; i < 3; ++i)
+        {
+            const auto file = folder.getChildFile (juce::String (partNames[i]) + ".ogg");
+            file.deleteFile();
+            std::unique_ptr<juce::OutputStream> out (file.createOutputStream());
+            if (out == nullptr)
+                return false;
+            std::unique_ptr<juce::AudioFormatWriter> writer (ogg.createWriterFor (out.get(), sampleRate, 2, 16, {}, 7));   // ≈ 224 kbit/s
+            if (writer == nullptr)
+                return false;
+            out.release();
+            writer->writeFromAudioSampleBuffer (parts[i], 0, parts[i].getNumSamples());
+        }
+        return folder.getChildFile ("ok").replaceWithText ("DOC DJ STUDIO stems v1");
+    }
+
+    bool StemsService::downloadModels (const Job& job, juce::String& error)
+    {
+        modelFolder.createDirectory();
+        const auto& models = MdxModel::all();
+        for (size_t m = 0; m < models.size(); ++m)
+        {
+            const auto& model = models[m];
+            const auto target = modelFolder.getChildFile (model.fileName);
+            if (MdxModel::isValidFile (model, target))
+                continue;
+
+            const auto part = target.withFileExtension (".part");
+            part.deleteFile();
+            auto stream = juce::URL (MdxModel::downloadUrl (model))
+                              .createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
+                                                      .withConnectionTimeoutMs (20000)
+                                                      .withNumRedirectsToFollow (8));
+            if (stream == nullptr)
+            {
+                error = juce::String::fromUTF8 ("Téléchargement des modèles impossible (connexion Internet ?)");
+                return false;
+            }
+            {
+                juce::FileOutputStream out (part);
+                if (! out.openedOk())
+                {
+                    error = juce::String::fromUTF8 ("Impossible d'écrire dans ") + modelFolder.getFullPathName();
+                    return false;
+                }
+                juce::HeapBlock<char> buffer (1 << 16);
+                juce::int64 done = 0;
+                while (! stream->isExhausted())
+                {
+                    if (! isCurrent (job))
+                        return false;
+                    const auto n = stream->read (buffer, 1 << 16);
+                    if (n <= 0)
+                        break;
+                    out.write (buffer, (size_t) n);
+                    done += n;
+                    const auto p = ((float) m + (float) done / (float) model.size) / (float) models.size();
+                    setStatus (job.deck, State::downloading, p,
+                               juce::String::fromUTF8 ("Téléchargement des modèles… ") + juce::String (juce::roundToInt (p * 100.0f)) + " %");
+                }
+            }
+            if (! MdxModel::isValidFile (model, part) || ! part.moveFileTo (target))
+            {
+                part.deleteFile();
+                error = juce::String::fromUTF8 ("Modèle téléchargé incomplet : ") + model.fileName;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void StemsService::handleAsyncUpdate()
+    {
+        decltype (ready) done;
+        {
+            const std::lock_guard guard (lock);
+            done.swap (ready);
+        }
+        for (auto& [deck, track, stems] : done)
+            if (onStemsReady)
+                onStemsReady (deck, track, stems);
+    }
+}

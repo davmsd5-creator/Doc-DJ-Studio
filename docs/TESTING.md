@@ -169,3 +169,16 @@ le test à l'oreille sur Mac et sur PC reste nécessaire.
   La mineur → 8A · Am, Ré majeur → 10B · D ; morceau trop court ou analyse annulée : pas de résultat.
 - vérifié dans l'application (Linux, sans carte son) : deux morceaux chargés au lancement entrent dans la
   bibliothèque, analysés à 124,00 et 120,00 BPM, 8A · Am et 6A · Gm.
+
+## Étapes 14 à 16
+
+- STFT puis STFT inverse : identique au signal (écart < 0,0001) pour 4096, 6144 et 16384 points ;
+- avec un modèle neutre, 30 s passées en tranches de 11,6 s ressortent à l'identique (× 1,035) :
+  pas de trace aux jointures ;
+- vraie séparation (Linux, à la main, avec `DOCDJ_MODELS_DIR`) sur un mélange de synthèse de 24 s :
+  corrélation avec la vraie voix > 0,95, batterie > 0,9, basse > 0,8 (mesuré : 0,998 / 0,979 / 0,907
+  dans le prototype Python qui a servi de référence) ;
+- cache : séparation, fichiers écrits, relecture sans séparer, « Vider » ;
+- Melody = le reste : la somme des 4 stems redonne le morceau à 0,000001 près ;
+- deck avec stems : tous à 100 % = le morceau d'origine ; voix coupée = il ne reste que le reste ;
+  aucune allocation dans le rendu.

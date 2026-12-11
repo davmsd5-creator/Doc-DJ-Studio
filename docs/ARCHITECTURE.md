@@ -182,3 +182,19 @@ d'état) et `Mixer` (volumes, crossfader, Master, protection, bus CUE et casque)
 - `App/LibraryDeckLink` : relie decks, bibliothèque et analyse (remet grille et hot cues quand le thread
   audio a le morceau, enregistre les changements, historique).
 - `UserInterface/AppServices` : ce que l'application prête à l'interface. `UserInterface/LibraryComponent`.
+
+Étapes 14 à 16 :
+
+- `StemsEngine/StemSeparator` : `ISeparator` (remplaçable) et `MdxSeparator` : 3 modèles MDX-Net
+  (KUIELab, Music Demixing Challenge 2021 ; paramètres d'Ultimate Vocal Remover : FFT 6144 / 4096 / 16384,
+  2048 cases, 512 trames, saut 1024, compensation 1,035), STFT avec pocketfft, tranches de 11,6 s.
+  ONNX Runtime n'est pas lié : il est copié à côté de l'application et ouvert au premier usage
+  (`ORT_API_MANUAL_INIT`) ; s'il manque, seul le bouton PRÉPARER échoue, avec un message.
+  Un seul modèle en mémoire à la fois.
+- `StemsEngine/StemsService` : file de travail (un morceau à la fois, priorité basse), téléchargement
+  et vérification des modèles, cache Ogg Vorbis (`Stems/<empreinte du fichier>/`), Melody calculée
+  au chargement. Le cache est en Ogg plutôt qu'en FLAC pour la place (≈ 15 Mo par morceau au lieu
+  de ≈ 100) : comme Melody est le reste, la somme des 4 stems reste exacte.
+- `AudioEngine/TrackHandOff` : `StemsHandOff`, même principe que pour les morceaux.
+- `DeckPlayer` : lit les 4 stems avec leurs gains lissés (30 ms), ou le morceau d'origine quand
+  tout est à 100 %. `App/StemsDeckLink`, `UserInterface/StemsPanel`.

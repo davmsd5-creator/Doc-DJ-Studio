@@ -73,4 +73,40 @@ namespace docdj
         for (auto& slot : slots)
             slot = {};
     }
+
+    void StemsHandOff::setStems (int deck, std::shared_ptr<const StemSet> stems)
+    {
+        auto& slot = slots[(size_t) deck];
+        slot.wanted = std::move (stems);
+        slot.waiting = true;
+        trySend (deck);
+    }
+
+    bool StemsHandOff::trySend (int deck)
+    {
+        auto& slot = slots[(size_t) deck];
+        if (! slot.waiting)
+            return true;
+        const auto number = lastNumber + 1;
+        auto command = AudioCommand::forDeck (AudioCommand::Type::setStems, deck, 0.0, 0.0, number);
+        command.track = slot.wanted.get();
+        if (! renderer.post (command))
+            return false;
+        lastNumber = number;
+        if (slot.sent != nullptr && slot.sent != slot.wanted)
+            retired.push_back ({ std::move (slot.sent), number });
+        slot.sent = slot.wanted;
+        slot.waiting = false;
+        return true;
+    }
+
+    void StemsHandOff::update()
+    {
+        for (int deck = 0; deck < kMaxDecks; ++deck)
+            trySend (deck);
+        const auto applied = renderer.getAppliedStemsNumber();
+        retired.erase (std::remove_if (retired.begin(), retired.end(),
+                                       [applied] (const Retired& r) { return r.replacedBy <= applied; }),
+                       retired.end());
+    }
 }

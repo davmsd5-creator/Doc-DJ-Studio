@@ -94,6 +94,10 @@ namespace docdj
         DeckControls& getDeckControls (int deck) noexcept          { return renderer.getDeckControls (deck); }
         ClockParameters& getClockParameters() noexcept              { return renderer.getClockParameters(); }
         const ClockFeedback& getClockFeedback() const noexcept      { return renderer.getClockFeedback(); }
+        /** Stems du morceau d'un deck (nullptr : le morceau d'origine). */
+        void setDeckStems (int deck, std::shared_ptr<const StemSet> stems) { stemsHandOff.setStems (deck, std::move (stems)); }
+        const std::shared_ptr<const StemSet>& getDeckStems (int deck) const noexcept { return stemsHandOff.getStems (deck); }
+
         /** Le morceau que le thread audio a (ou va avoir) sur ce deck. */
         std::shared_ptr<const LoadedTrack> getDeckTrack (int deck) const;
 
@@ -121,6 +125,7 @@ namespace docdj
         juce::AudioDeviceManager deviceManager;
         AudioRenderer renderer;
         TrackHandOff handOff { renderer };
+        StemsHandOff stemsHandOff { renderer };
         juce::String openError;
         bool isInitialised = false;
 

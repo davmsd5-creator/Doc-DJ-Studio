@@ -92,10 +92,18 @@ namespace docdj
                [this] { controls.quantize = ! controls.quantize.load(); });
         setUp (bpmButton, "BPM", fr ("BPM du morceau : saisie, ×2, ×½, grille"), accent, [this] { showBpmMenu(); });
 
+        setUp (padModeButton, "CUE", fr ("Pads : HOT CUES, ou STEMS (1-4 : couper Vocals, Melody, Bass, Drums ; 5-8 : solo)"),
+               accent, [this] { stemPads = ! stemPads; });
         for (size_t i = 0; i < hotCuePads.size(); ++i)
             setUp (hotCuePads[i], juce::String ((int) i + 1), fr ("Hot cue : clic = poser ou sauter • Maj+clic = effacer"),
                    ui::hotCueColours[i], [this, i]
             {
+                if (stemPads)
+                {
+                    auto& flag = i < 4 ? controls.stemMute[i] : controls.stemSolo[i - 4];
+                    flag = ! flag.load();
+                    return;
+                }
                 if (juce::ModifierKeys::currentModifiers.isShiftDown())
                     command (AudioCommand::Type::deleteHotCue, 0.0, i);
                 else
@@ -261,6 +269,7 @@ namespace docdj
 
         area.removeFromBottom (4);
         auto pads = area.removeFromBottom (row);
+        padModeButton.setBounds (pads.removeFromLeft (46).reduced (1, 0));
         const auto padWidth = pads.getWidth() / 8;
         for (auto& pad : hotCuePads)
             pad.setBounds (pads.removeFromLeft (padWidth).reduced (1, 0));
@@ -322,8 +331,31 @@ namespace docdj
         loopButton.setButtonText ("LOOP " + beatsLabel (loopBeats));
         loopButton.setToggleState (playback.looping, juce::dontSendNotification);
         reloopButton.setButtonText (playback.looping ? "EXIT" : "RELOOP");
+        static const char* stemLabels[] = { "VOC", "MEL", "BASS", "DRUM" };
+        static const juce::Colour stemColours[] = { juce::Colour (0xffff5cc8), juce::Colour (0xffffd93d),
+                                                    juce::Colour (0xff4cd964), juce::Colour (0xff3dd6ff) };
+        padModeButton.setButtonText (stemPads ? "STEM" : "CUE");
+        padModeButton.setToggleState (stemPads, juce::dontSendNotification);
         for (size_t i = 0; i < hotCuePads.size(); ++i)
-            hotCuePads[i].setToggleState (playback.hotCues[i] >= 0.0, juce::dontSendNotification);
+        {
+            auto& pad = hotCuePads[i];
+            if (stemPads)
+            {
+                const auto s = i % 4;
+                const bool on = i < 4 ? ! controls.stemMute[s].load() : controls.stemSolo[s].load();
+                pad.setButtonText (i < 4 ? juce::String (stemLabels[s]) : "S " + juce::String (stemLabels[s]));
+                pad.setColour (juce::TextButton::buttonOnColourId, stemColours[s]);
+                pad.setToggleState (on && playback.stemsActive, juce::dontSendNotification);
+                pad.setAlpha (playback.stemsActive ? 1.0f : 0.5f);
+            }
+            else
+            {
+                pad.setButtonText (juce::String ((int) i + 1));
+                pad.setColour (juce::TextButton::buttonOnColourId, ui::hotCueColours[i]);
+                pad.setToggleState (playback.hotCues[i] >= 0.0, juce::dontSendNotification);
+                pad.setAlpha (1.0f);
+            }
+        }
 
         jog.update (playback);
         overview.update (engine.getDeckTrack (deck.getIndex()), playback);

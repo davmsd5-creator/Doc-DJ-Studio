@@ -66,4 +66,36 @@ namespace docdj
         std::vector<Retired> retired;
         std::uint64_t lastNumber = 0;
     };
+
+    /** Comme TrackHandOff, pour les stems d'un deck : un StemSet n'est libéré qu'une fois que
+        le thread audio ne le lit plus. À utiliser depuis le thread de l'interface. */
+    class StemsHandOff
+    {
+    public:
+        explicit StemsHandOff (AudioRenderer& r) : renderer (r) {}
+
+        /** Le deck doit jouer ces stems (nullptr : le morceau d'origine). */
+        void setStems (int deck, std::shared_ptr<const StemSet> stems);
+        void update();
+        const std::shared_ptr<const StemSet>& getStems (int deck) const noexcept { return slots[(size_t) deck].sent; }
+        void releaseAllAtShutdown() { retired.clear(); slots = {}; }
+
+    private:
+        struct Slot
+        {
+            std::shared_ptr<const StemSet> wanted, sent;
+            bool waiting = false;
+        };
+        struct Retired
+        {
+            std::shared_ptr<const StemSet> stems;
+            std::uint64_t replacedBy = 0;
+        };
+        bool trySend (int deck);
+
+        AudioRenderer& renderer;
+        std::array<Slot, kMaxDecks> slots;
+        std::vector<Retired> retired;
+        std::uint64_t lastNumber = 0;
+    };
 }
