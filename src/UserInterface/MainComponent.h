@@ -42,6 +42,8 @@ namespace docdj
         void resized() override;
         bool keyPressed (const juce::KeyPress& key) override;
         bool keyStateChanged (bool isKeyDown) override;
+        void mouseDown (const juce::MouseEvent&) override;
+        void parentHierarchyChanged() override;
 
     private:
         void timerCallback() override;

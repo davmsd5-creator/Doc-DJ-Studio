@@ -78,6 +78,7 @@ namespace docdj
             addAndMakeVisible (c);
 
         setWantsKeyboardFocus (true);
+        addMouseListener (this, true);   // un clic hors d'un champ de texte rend les raccourcis clavier actifs
         setSize (kDefaultWindowWidth, kDefaultWindowHeight);
         startTimer (2000);
     }
@@ -130,6 +131,27 @@ namespace docdj
     }
 
     // ------------------------------------------------------------------ clavier
+
+    void MainComponent::mouseDown (const juce::MouseEvent& e)
+    {
+        // Un clic sur un champ de texte, une liste ou un arbre leur laisse le clavier ; ailleurs,
+        // l'écran principal le reprend (les raccourcis marchent sans avoir à cliquer dans le vide).
+        for (auto* c = e.eventComponent; c != nullptr && c != this; c = c->getParentComponent())
+            if (c->getWantsKeyboardFocus())
+                return;
+        if (! hasKeyboardFocus (false))
+            grabKeyboardFocus();
+    }
+
+    void MainComponent::parentHierarchyChanged()
+    {
+        juce::Component::SafePointer<MainComponent> safe (this);
+        juce::MessageManager::callAsync ([safe]
+        {
+            if (safe != nullptr && safe->isShowing())
+                safe->grabKeyboardFocus();
+        });
+    }
 
     bool MainComponent::keyPressed (const juce::KeyPress& key)
     {

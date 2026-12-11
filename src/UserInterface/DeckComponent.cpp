@@ -348,7 +348,8 @@ namespace docdj
         reloopButton.setButtonText (playback.looping ? "EXIT" : "RELOOP");
         if (! bpmEdit.isBeingEdited())
             bpmEdit.setText (playback.hasTrack ? ui::formatBpm (playback.bpm) : juce::String ("--.--"), juce::dontSendNotification);
-        bpmEdit.setEditable (playback.hasTrack, playback.hasTrack, false);
+        if (previous.hasTrack != playback.hasTrack)
+            bpmEdit.setEditable (playback.hasTrack, playback.hasTrack, false);
         const auto range = (int) controls.pitchRange.load();
         rangeButton.setButtonText (juce::String::fromUTF8 ("±") + juce::String (range) + " %");
 
