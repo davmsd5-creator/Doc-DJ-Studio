@@ -134,7 +134,7 @@ endif()
 # Calcul matriciel du modèle de voix BS-RoFormer : Accelerate sur macOS (coprocesseur matriciel
 # des puces Apple), BLAS s'il est installé ailleurs (Linux), sinon le calcul maison (Windows).
 if (APPLE)
-    target_compile_definitions(DocDJShared INTERFACE DOCDJ_USE_ACCELERATE=1 ACCELERATE_NEW_LAPACK=1)
+    target_compile_definitions(DocDJShared INTERFACE DOCDJ_USE_ACCELERATE=1)
     target_link_libraries(DocDJShared INTERFACE "-framework Accelerate")
 elseif (NOT WIN32)
     find_package(BLAS QUIET)
