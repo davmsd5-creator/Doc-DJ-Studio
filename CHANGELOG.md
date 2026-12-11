@@ -2,6 +2,20 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [0.10.0] - Étapes 18 et 19 : MIDI Learn et Pioneer DDJ-FLX10
+
+### Ajouté
+
+- **MIDI** : les contrôleurs branchés sont ouverts tout seuls. Bouton **MIDI** en haut de l'écran :
+  dernier message reçu, liste des commandes et de leur message, **Apprendre** (on choisit une commande,
+  puis on touche le bouton ou le fader du contrôleur), Effacer le lien, Tout effacer.
+- **Préréglage Pioneer DDJ-FLX10** (liste officielle des messages MIDI) : decks, jogs, tempo, pads
+  (HOT CUE, BEAT LOOP, BEAT JUMP, SAMPLER, PAD FX 1 = pads stems), mixer, BEAT FX, BROWSE / LOAD,
+  ACTIVE PART (stems). Il se met tout seul au premier branchement du DDJ-FLX10.
+- LED du contrôleur rallumées par le logiciel (PLAY, CUE, SYNC, hot cues, boucle, effets…).
+- Bouton **Library** en haut : agrandit ou réduit la bibliothèque.
+- macOS : ONNX Runtime est signé avant l'application (sinon Xcode refusait de signer l'app).
+
 ## [0.9.0] - Étapes 17 et 17 bis : effets et sampler
 
 ### Ajouté

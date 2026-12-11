@@ -84,10 +84,13 @@ FetchContent_MakeAvailable(onnxruntime)
 function(docdj_copy_onnxruntime target)
     foreach(library ${DOCDJ_ORT_LIBRARIES})
         if (APPLE AND ARGV1 STREQUAL "BUNDLE")
+            # La bibliotheque doit etre signee (ad hoc) avant que Xcode signe l'application.
+            get_filename_component(_docdj_name "${library}" NAME)
             add_custom_command(TARGET ${target} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Frameworks"
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/${library}"
-                        "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Frameworks/")
+                        "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Frameworks/"
+                COMMAND codesign --force --sign - "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Frameworks/${_docdj_name}")
         else()
             add_custom_command(TARGET ${target} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/${library}" "$<TARGET_FILE_DIR:${target}>/")

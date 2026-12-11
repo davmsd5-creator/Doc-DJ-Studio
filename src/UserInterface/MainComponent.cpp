@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "UserInterface/MainComponent.h"
+
+#include "MIDIManager/MidiManager.h"
+#include "UserInterface/MidiComponent.h"
 #include "UserInterface/AboutComponent.h"
 #include "UserInterface/MainLayout.h"
 #include "UserInterface/Theme.h"
@@ -34,6 +37,26 @@ namespace docdj
             libraryExpanded = ! libraryExpanded;
             resized();
         };
+
+        topBar.onLibraryClicked = library.onToggleExpanded;
+        if (services.midi != nullptr)
+        {
+            auto* midi = services.midi;
+            midi->onBrowse = [this] (int delta) { library.moveSelection (delta); };
+            midi->onLoadSelected = [this] (int deck) { library.loadSelected (deck); };
+            topBar.onMidiClicked = [this, midi]
+            {
+                juce::DialogWindow::LaunchOptions options;
+                options.content.setOwned (new MidiComponent (*midi));
+                options.dialogTitle = "MIDI";
+                options.dialogBackgroundColour = theme::background;
+                options.componentToCentreAround = this;
+                options.escapeKeyTriggersCloseButton = true;
+                options.useNativeTitleBar = true;
+                options.resizable = true;
+                options.launchAsync();
+            };
+        }
 
         topBar.onAboutClicked = [this] { showAboutWindow(); };
         topBar.onSettingsClicked = [this] { showAudioSettingsWindow(); };

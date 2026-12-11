@@ -22,8 +22,8 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 16 | Stem Mixer | Fait (v0.8.0) |
 | 17 | Effets DJ | Fait (v0.9.0) |
 | 17 bis | Sampler (présent dans la maquette) | Fait (v0.9.0) |
-| 18 | MIDI Learn | À venir |
-| 19 | Tests avec le Pioneer DDJ-FLX10 | À venir |
+| 18 | MIDI Learn | Fait (v0.10.0) |
+| 19 | Tests avec le Pioneer DDJ-FLX10 | Préréglage fait (v0.10.0), essai sur le contrôleur à faire |
 | 20 | Optimisation CPU et stabilité | À venir |
 | 21 | Versions Windows et macOS à partager | À venir |
 
@@ -143,3 +143,21 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
 - [x] Tests : chaque effet change le son puis s'efface, écho sur le temps (0,25 s à 120 BPM, à 1 ms),
       sampler (jouer, rejouer, fin), aucune allocation.
 - [ ] Essai par DOC ART : réglage des effets à l'oreille.
+
+## Étapes 18 et 19 : MIDI Learn et DDJ-FLX10
+
+- [x] Contrôleurs MIDI ouverts tout seuls (et rebranchés à chaud, vérifié toutes les 2 s).
+- [x] Fenêtre MIDI (bouton MIDI en haut) : contrôleurs, dernier message reçu, toutes les commandes
+      avec leur message, « Apprendre » (MIDI Learn), « Effacer le lien », préréglage DDJ-FLX10, « Tout effacer ».
+- [x] Réglage gardé dans `midi-mapping.xml` (dossier de l'application).
+- [x] Préréglage Pioneer DDJ-FLX10 d'après la liste officielle des messages MIDI (E1) : decks A et B
+      (lecture, CUE, SYNC, MASTER, KEY SYNC → Key Lock, tempo 14 bits, jog scratch et nudge, boucles,
+      saut de 4 temps, quantize, ACTIVE PART → stems), pads (HOT CUE, BEAT LOOP, BEAT JUMP, SAMPLER,
+      PAD FX 1 → pads stems), mixer (faders, TRIM, EQ, COLOR → filtre, CUE casque, crossfader,
+      HEADPHONES MIX), BEAT FX (ON, LEVEL/DEPTH, BEAT ◀ ▶, choix de l'effet et de la voie), BROWSE et LOAD.
+      Il se met tout seul quand un DDJ-FLX10 est branché et qu'aucun réglage n'est enregistré.
+- [x] LED rallumées par le logiciel : PLAY, CUE, SYNC, MASTER, KEY, QUANTIZE, boucle, hot cues, ACTIVE PART,
+      CUE casque, BEAT FX ON, pads du sampler.
+- [x] Tests : préréglage (messages officiels), faders 14 bits, jog, boutons, effets, stems, bibliothèque, MIDI Learn.
+- [ ] Essai par DOC ART avec son DDJ-FLX10 : sens et vitesse du jog (5760 crans par tour supposés),
+      LED, VOLUME MASTER et casque (réglés par le contrôleur lui-même, pas par le logiciel).

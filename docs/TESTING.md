@@ -191,3 +191,13 @@ le test à l'oreille sur Mac et sur PC reste nécessaire.
 - sampler : silence au départ, le son joue, un nouvel appui le relance, il s'arrête à la fin ;
   les 8 sons de départ existent ;
 - aucune allocation dans le rendu (6 effets allumés puis éteints, sampler).
+
+## Étapes 18 et 19
+
+- préréglage DDJ-FLX10 : les messages de la liste officielle mènent aux bonnes commandes (PLAY, SYNC,
+  pads de hot cue, fader de la voie 2, crossfader, BEAT FX, LOAD, octet de poids faible du tempo,
+  jog) ; toutes ses commandes existent ; aller-retour en XML ;
+- messages reçus : tempo 14 bits (bas = +100 %, milieu = 0), fader, crossfader, COLOR, jog (main posée,
+  10 crans = 10/5760 de tour), SYNC, KEY SYNC, CUE casque, BEAT FX (ON, choix, voie, dosage), ACTIVE PART ;
+- bibliothèque : BROWSE (+3 puis −1) et LOAD ;
+- MIDI Learn : une note reliée à CUE du Deck B ; un fader 14 bits refuse une note et prend un CC.

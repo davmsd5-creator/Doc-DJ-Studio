@@ -283,6 +283,22 @@ namespace docdj
         return "track:" + rows[(size_t) selected[0]].path;
     }
 
+    void LibraryComponent::moveSelection (int delta)
+    {
+        if (rows.empty())
+            return;
+        const auto row = juce::jlimit (0, (int) rows.size() - 1, juce::jmax (0, table.getSelectedRow()) + delta);
+        table.selectRow (row);
+        table.scrollToEnsureRowIsOnscreen (row);
+    }
+
+    void LibraryComponent::loadSelected (int deck)
+    {
+        const auto row = table.getSelectedRow();
+        if (row >= 0 && row < (int) rows.size() && loadOnDeck)
+            loadOnDeck (deck, rows[(size_t) row].getFile());
+    }
+
     void LibraryComponent::loadOnFreeDeck (const TrackRecord& track)
     {
         if (! loadOnDeck)

@@ -20,9 +20,6 @@ namespace docdj
 
         constexpr TabInfo tabInfos[] {
             { "Decks",    true,  "" },
-            { "Library",  false, "bibliothèque, étape 12" },
-            { "Effects",  false, "effets, étape 17" },
-            { "Sampler",  false, "sampler, après les effets (étape 17 bis)" },
         };
     }
 
@@ -40,7 +37,22 @@ namespace docdj
             addAndMakeVisible (tab);
         }
 
-        // « Settings » est un vrai bouton, dessiné comme les onglets.
+        // « Library », « MIDI » et « Settings » sont de vrais boutons, dessinés comme les onglets.
+        for (auto* button : { &libraryButton, &midiButton })
+        {
+            button->setColour (juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
+            button->setColour (juce::ComboBox::outlineColourId, juce::Colours::transparentBlack);
+            button->setColour (juce::TextButton::textColourOffId, theme::textPrimary);
+            button->setMouseCursor (juce::MouseCursor::PointingHandCursor);
+            addAndMakeVisible (button);
+        }
+        libraryButton.setButtonText ("Library");
+        libraryButton.setTooltip (fr ("Agrandir ou réduire la bibliothèque"));
+        libraryButton.onClick = [this] { if (onLibraryClicked) onLibraryClicked(); };
+        midiButton.setButtonText ("MIDI");
+        midiButton.setTooltip (fr ("Contrôleurs MIDI : DDJ-FLX10, MIDI Learn"));
+        midiButton.onClick = [this] { if (onMidiClicked) onMidiClicked(); };
+
         settingsButton.setButtonText ("Settings");
         settingsButton.setTooltip (fr ("Réglages audio : sortie, fréquence, tampon, son de test"));
         settingsButton.setColour (juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
@@ -118,6 +130,8 @@ namespace docdj
             tab->setBounds (r.removeFromLeft (96));
 
         // Hauteur 24 : le texte du bouton a la même taille que celui des onglets.
+        libraryButton.setBounds (r.removeFromLeft (96).withSizeKeepingCentre (88, 24));
+        midiButton.setBounds (r.removeFromLeft (96).withSizeKeepingCentre (88, 24));
         settingsButton.setBounds (r.removeFromLeft (96).withSizeKeepingCentre (88, 24));
     }
 

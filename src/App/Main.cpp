@@ -9,6 +9,7 @@
 #include "App/DeckAudioLink.h"
 #include "App/LibraryDeckLink.h"
 #include "App/StemsDeckLink.h"
+#include "MIDIManager/MidiManager.h"
 #include "MusicLibrary/LibraryScanner.h"
 #include "App/MainWindow.h"
 #include "AudioEngine/AudioEngine.h"
@@ -74,7 +75,12 @@ namespace docdj
             stems = std::make_unique<StemsService> (MusicLibrary::getDefaultFile().getParentDirectory());
             stemsDeckLink = std::make_unique<StemsDeckLink> (*deckManager, *audioEngine, *stems);
 
+            // MIDI (étapes 18 et 19) : réglage gardé dans le dossier de l'application.
+            midi = std::make_unique<MidiManager> (*audioEngine, *deckManager,
+                                                  MusicLibrary::getDefaultFile().getSiblingFile ("midi-mapping.xml"));
+
             services.engine = audioEngine.get();
+            services.midi = midi.get();
             services.settings = settings.get();
             services.stems = stems.get();
             services.decks = deckManager.get();
@@ -116,6 +122,7 @@ namespace docdj
             // (les chargements en cours sont annulés), le moteur audio, les réglages, et enfin
             // les traductions et l'apparence.
             mainWindow = nullptr;
+            midi = nullptr;
             libraryDeckLink = nullptr;
             stemsDeckLink = nullptr;
             stems = nullptr;
@@ -176,6 +183,7 @@ namespace docdj
         std::unique_ptr<AnalysisService> analysis;
         std::unique_ptr<LibraryDeckLink> libraryDeckLink;
         std::unique_ptr<StemsService> stems;
+        std::unique_ptr<MidiManager> midi;
         std::unique_ptr<StemsDeckLink> stemsDeckLink;
         AppServices services;
         std::unique_ptr<MainWindow> mainWindow;

@@ -208,3 +208,12 @@ d'état) et `Mixer` (volumes, crossfader, Master, protection, bus CUE et casque)
   par le calcul (aucun fichier). Le sampler entre dans le Master avant le volume et la protection.
 - `AudioEngine/TrackHandOff` : `ObjectHandOff<T>` remet stems et sons du sampler au thread audio
   avec une numérotation commune, et ne les libère qu'une fois lâchés.
+
+Étapes 18 et 19 :
+
+- `MIDIManager/MidiMapping` : catalogue des commandes pilotables (« deck1.play »…), liens message → commande,
+  XML, préréglage DDJ-FLX10 (liste officielle E1 : deck n sur le canal n, pads sur 8/10, mixer, BEAT FX sur 5,
+  navigateur sur 7). Les commandes 14 bits reconnaissent aussi l'octet de poids faible (CC + 32).
+- `MIDIManager/MidiManager` : entrées et sorties MIDI, MIDI Learn, LED. Sur le thread MIDI, les réglages
+  continus (faders, boutons rotatifs, jog) vont tout de suite dans les valeurs atomiques ; les appuis passent
+  au thread de l'interface (AsyncUpdater). `UserInterface/MidiComponent` : la fenêtre MIDI.

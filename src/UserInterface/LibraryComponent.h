@@ -31,6 +31,10 @@ namespace docdj
         /** Agrandit ou réduit la bibliothèque (bouton ⤢). */
         std::function<void()> onToggleExpanded;
 
+        /** MIDI : parcourir la liste et charger le morceau choisi. */
+        void moveSelection (int delta);
+        void loadSelected (int deck);
+
         void paint (juce::Graphics&) override;
         void resized() override;
 
