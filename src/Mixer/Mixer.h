@@ -29,7 +29,8 @@ namespace docdj
                       const std::array<bool, kMaxDecks>& active,
                       int numSamples,
                       float* masterLeft, float* masterRight,
-                      float* headphoneLeft, float* headphoneRight) noexcept;
+                      float* headphoneLeft, float* headphoneRight,
+                      const float* extraLeft = nullptr, const float* extraRight = nullptr) noexcept;
 
     private:
         MixerParameters parameters;

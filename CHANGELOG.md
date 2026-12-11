@@ -2,6 +2,17 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [0.9.0] - Étapes 17 et 17 bis : effets et sampler
+
+### Ajouté
+
+- **EFFETS** : 2 unités (FX 1 sur le Deck A, FX 2 sur le Deck B ; bouton A/B pour changer).
+  ECHO, REVERB, FLANGER, PHASER, ROLL (répète un bout de temps), CRUSH. Durée en temps (◀ ▶, de 1/8 à 8),
+  calée sur le BPM du deck ; bouton de dosage ; ON. L'écho et la réverbération finissent leur traîne.
+- **SAMPLER** : 8 pads au Master avec 8 sons de départ (HORN, SIREN, LASER, BOOM, RISER, SCRATCH, CLAP, DROP)
+  fabriqués par le logiciel. Clic droit : charger un son, son de départ, vider. On peut glisser un fichier
+  sur un pad. Volume du sampler. Les choix sont gardés d'un lancement à l'autre.
+
 ## [0.8.0] - Étapes 14 à 16 : stems
 
 ### Ajouté

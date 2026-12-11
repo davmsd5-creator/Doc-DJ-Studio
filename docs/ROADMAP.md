@@ -20,8 +20,8 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 14 | Stems Engine | Fait (v0.8.0) |
 | 15 | Stems Pads | Fait (v0.8.0) |
 | 16 | Stem Mixer | Fait (v0.8.0) |
-| 17 | Effets DJ | À venir |
-| 17 bis | Sampler (présent dans la maquette) | À venir |
+| 17 | Effets DJ | Fait (v0.9.0) |
+| 17 bis | Sampler (présent dans la maquette) | Fait (v0.9.0) |
 | 18 | MIDI Learn | À venir |
 | 19 | Tests avec le Pioneer DDJ-FLX10 | À venir |
 | 20 | Optimisation CPU et stabilité | À venir |
@@ -132,3 +132,14 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
       vraie séparation des 3 modèles sur un mélange de synthèse (fait à la main : les modèles ne sont pas
       sur GitHub), cache écrit puis relu, Melody = le reste, lecture des stems sans allocation.
 - [ ] Essai par DOC ART sur son Mac (temps de séparation, qualité sur ses morceaux).
+
+## Étapes 17 et 17 bis : effets et sampler
+
+- [x] 2 unités d'effets (FX 1, FX 2), chacune sur le Deck A ou B, avant la voie du mixer :
+      ECHO, REVERB, FLANGER, PHASER, ROLL, CRUSH ; durée en temps (1/8 à 8) calée sur le BPM du deck ;
+      dosage ; l'écho et la réverbération laissent finir leur traîne.
+- [x] Sampler 8 pads (au Master, avant le volume Master et la protection) : 8 sons de départ fabriqués
+      par le logiciel, chargement d'un fichier (menu ou glisser-déposer), volume ; choix gardés.
+- [x] Tests : chaque effet change le son puis s'efface, écho sur le temps (0,25 s à 120 BPM, à 1 ms),
+      sampler (jouer, rejouer, fin), aucune allocation.
+- [ ] Essai par DOC ART : réglage des effets à l'oreille.

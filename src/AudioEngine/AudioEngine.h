@@ -95,8 +95,21 @@ namespace docdj
         ClockParameters& getClockParameters() noexcept              { return renderer.getClockParameters(); }
         const ClockFeedback& getClockFeedback() const noexcept      { return renderer.getClockFeedback(); }
         /** Stems du morceau d'un deck (nullptr : le morceau d'origine). */
-        void setDeckStems (int deck, std::shared_ptr<const StemSet> stems) { stemsHandOff.setStems (deck, std::move (stems)); }
-        const std::shared_ptr<const StemSet>& getDeckStems (int deck) const noexcept { return stemsHandOff.getStems (deck); }
+        void setDeckStems (int deck, std::shared_ptr<const StemSet> stems) { stemsHandOff.set (deck, std::move (stems)); }
+        const std::shared_ptr<const StemSet>& getDeckStems (int deck) const noexcept { return stemsHandOff.get (deck); }
+
+        /** Sampler : son d'un emplacement (nullptr : vide), jouer / arrêter, volume, état. */
+        void setSample (int slot, std::shared_ptr<const SampleSound> sound) { sampleHandOff.set (slot, std::move (sound)); }
+        const std::shared_ptr<const SampleSound>& getSample (int slot) const noexcept { return sampleHandOff.get (slot); }
+        void triggerSample (int slot, bool play)
+        {
+            renderer.post (AudioCommand::forDeck (AudioCommand::Type::triggerSample, slot, play ? 1.0 : 0.0));
+        }
+        SamplerParameters& getSamplerParameters() noexcept { return renderer.getSamplerParameters(); }
+        bool isSamplePlaying (int slot) const noexcept { return renderer.isSamplePlaying (slot); }
+
+        /** Effets (étape 17) : 2 unités. */
+        FxParameters& getFxParameters (int unit) noexcept { return renderer.getFxParameters (unit); }
 
         /** Le morceau que le thread audio a (ou va avoir) sur ce deck. */
         std::shared_ptr<const LoadedTrack> getDeckTrack (int deck) const;
@@ -125,7 +138,8 @@ namespace docdj
         juce::AudioDeviceManager deviceManager;
         AudioRenderer renderer;
         TrackHandOff handOff { renderer };
-        StemsHandOff stemsHandOff { renderer };
+        StemsHandOff stemsHandOff { renderer, AudioCommand::Type::setStems };
+        SampleHandOff sampleHandOff { renderer, AudioCommand::Type::loadSample };
         juce::String openError;
         bool isInitialised = false;
 

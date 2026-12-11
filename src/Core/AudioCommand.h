@@ -45,8 +45,8 @@ namespace docdj
             clockAlignBeat,       // horloge Master : un temps tombe maintenant (TAP)
             clockShiftPhase,      // horloge Master : décale la phase de value temps
 
-            triggerSample,        // number : emplacement du sampler ; value : 1 = jouer, 0 = arrêter
-            loadSample,           // number : emplacement ; sample : son (ou nullptr pour vider)
+            triggerSample,        // deck : emplacement du sampler ; value : 1 = jouer, 0 = arrêter
+            loadSample,           // deck : emplacement ; track : SampleSound (ou nullptr) ; number : numéro de remise
             setStems,             // stems : stems du deck (ou nullptr) ; number : numéro de remise
         };
 

@@ -21,10 +21,8 @@ namespace docdj
           library    (services),
           bpmPanel   (*services.engine),
           stemsPanel (services),
-          effects    ("EFFETS", fr ("étape 17 : Echo, Reverb, Flanger, Phaser, Filter, Delay"),
-                      theme::neutral),
-          sampler    ("SAMPLER", fr ("étape 17 bis"),
-                      theme::neutral),
+          effects    (services),
+          sampler    (services),
           statusBar  (*services.engine)
     {
         library.loadOnDeck = [this] (int deck, const juce::File& file)

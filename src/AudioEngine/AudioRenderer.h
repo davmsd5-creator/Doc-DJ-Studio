@@ -13,6 +13,8 @@
 #include "Core/SpscQueue.h"
 #include "DeckEngine/DeckControls.h"
 #include "DeckEngine/DeckPlayer.h"
+#include "EffectsEngine/BeatFx.h"
+#include "EffectsEngine/SamplerBank.h"
 #include "MasterClock/MasterClock.h"
 #include "Mixer/Mixer.h"
 
@@ -90,7 +92,10 @@ namespace docdj
 
         /** Dernier numéro de remise de morceau appliqué par le thread audio. */
         std::uint64_t getAppliedTrackNumber() const noexcept { return appliedTrackNumber.load (std::memory_order_acquire); }
-        std::uint64_t getAppliedStemsNumber() const noexcept { return appliedStemsNumber.load (std::memory_order_acquire); }
+        /** Stems et sons du sampler : numéros de remise partagés (interface uniquement), et
+            dernier numéro appliqué par le thread audio. */
+        std::uint64_t nextObjectNumber() noexcept { return ++objectCounter; }
+        std::uint64_t getAppliedObjectNumber() const noexcept { return appliedObjectNumber.load (std::memory_order_acquire); }
 
         const DeckFeedback& getDeckFeedback (int deck) const noexcept { return feedback[(size_t) deck]; }
 
@@ -102,6 +107,12 @@ namespace docdj
         DeckControls& getDeckControls (int deck) noexcept { return controls[(size_t) deck]; }
 
         ClockParameters& getClockParameters() noexcept       { return clockParameters; }
+
+        /** Effets (2 unités) et sampler. */
+        static constexpr int numFxUnits = 2;
+        FxParameters& getFxParameters (int unit) noexcept    { return fxParameters[(size_t) juce::jlimit (0, numFxUnits - 1, unit)]; }
+        SamplerParameters& getSamplerParameters() noexcept   { return samplerParameters; }
+        bool isSamplePlaying (int slot) const noexcept       { return samplePlaying[(size_t) juce::jlimit (0, SamplerBank::numSlots - 1, slot)].load (std::memory_order_relaxed); }
         const ClockFeedback& getClockFeedback() const noexcept { return clockFeedback; }
 
     private:
@@ -127,6 +138,14 @@ namespace docdj
         ClockFeedback clockFeedback;
         MasterClock clock;
 
+        std::array<BeatFx, numFxUnits> fx;
+        std::array<FxParameters, numFxUnits> fxParameters;
+        SamplerBank sampler;
+        SamplerParameters samplerParameters;
+        std::array<std::atomic<bool>, SamplerBank::numSlots> samplePlaying {};
+        juce::AudioBuffer<float> samplerBuffer;
+        std::uint64_t objectCounter = 0;
+
         juce::AudioBuffer<float> deckBuffers;   // 2 canaux par deck
         juce::AudioBuffer<float> masterBuffer;  // sortie du mixer
         juce::AudioBuffer<float> phonesBuffer;  // casque
@@ -135,6 +154,6 @@ namespace docdj
         std::atomic<bool> testToneAudible { false };
         std::atomic<std::uint32_t> restartCount { 0 };
         std::atomic<std::uint64_t> appliedTrackNumber { 0 };
-        std::atomic<std::uint64_t> appliedStemsNumber { 0 };
+        std::atomic<std::uint64_t> appliedObjectNumber { 0 };
     };
 }

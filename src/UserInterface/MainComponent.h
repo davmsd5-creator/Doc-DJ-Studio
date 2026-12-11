@@ -13,6 +13,8 @@
 #include "UserInterface/BpmPanel.h"
 #include "UserInterface/LibraryComponent.h"
 #include "UserInterface/StemsPanel.h"
+#include "UserInterface/EffectsPanel.h"
+#include "UserInterface/SamplerPanel.h"
 #include "UserInterface/DeckComponent.h"
 #include "UserInterface/WaveformView.h"
 #include "UserInterface/MixerComponent.h"
@@ -53,7 +55,8 @@ namespace docdj
         bool libraryExpanded = false;
         BpmPanel bpmPanel;
         StemsPanel stemsPanel;
-        PlaceholderPanel effects, sampler;
+        EffectsPanel effects;
+        SamplerPanel sampler;
         StatusBar statusBar;
         juce::TooltipWindow tooltipWindow { this, 600 };
 

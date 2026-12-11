@@ -21,7 +21,8 @@ target_sources(DocDJTests PRIVATE
     unit/TempoSyncTests.cpp
     unit/AnalysisTests.cpp
     unit/LibraryTests.cpp
-    unit/StemsTests.cpp)
+    unit/StemsTests.cpp
+    unit/EffectsTests.cpp)
 
 # Fichiers audio de test (petits, generes pour l'occasion : voir data/README.md).
 target_compile_definitions(DocDJTests PRIVATE

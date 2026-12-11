@@ -4,10 +4,12 @@
 
 #pragma once
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
 #include "AudioEngine/AudioRenderer.h"
+#include "StemsEngine/StemSet.h"
 
 namespace docdj
 {
@@ -67,35 +69,71 @@ namespace docdj
         std::uint64_t lastNumber = 0;
     };
 
-    /** Comme TrackHandOff, pour les stems d'un deck : un StemSet n'est libéré qu'une fois que
-        le thread audio ne le lit plus. À utiliser depuis le thread de l'interface. */
-    class StemsHandOff
+    /** Comme TrackHandOff, pour les objets remis au thread audio après coup (stems d'un deck,
+        sons du sampler) : un objet n'est libéré qu'une fois que le thread audio ne le lit plus.
+        Tous partagent la même numérotation (AudioRenderer::nextObjectNumber). Thread de l'interface. */
+    template <typename Object, int NumSlots>
+    class ObjectHandOff
     {
     public:
-        explicit StemsHandOff (AudioRenderer& r) : renderer (r) {}
+        ObjectHandOff (AudioRenderer& r, AudioCommand::Type t) : renderer (r), type (t) {}
 
-        /** Le deck doit jouer ces stems (nullptr : le morceau d'origine). */
-        void setStems (int deck, std::shared_ptr<const StemSet> stems);
-        void update();
-        const std::shared_ptr<const StemSet>& getStems (int deck) const noexcept { return slots[(size_t) deck].sent; }
+        void set (int slot, std::shared_ptr<const Object> object)
+        {
+            auto& s = slots[(size_t) slot];
+            s.wanted = std::move (object);
+            s.waiting = true;
+            trySend (slot);
+        }
+
+        void update()
+        {
+            for (int slot = 0; slot < NumSlots; ++slot)
+                trySend (slot);
+            const auto applied = renderer.getAppliedObjectNumber();
+            retired.erase (std::remove_if (retired.begin(), retired.end(),
+                                           [applied] (const Retired& r) { return r.replacedBy <= applied; }),
+                           retired.end());
+        }
+
+        const std::shared_ptr<const Object>& get (int slot) const noexcept { return slots[(size_t) slot].sent; }
         void releaseAllAtShutdown() { retired.clear(); slots = {}; }
 
     private:
         struct Slot
         {
-            std::shared_ptr<const StemSet> wanted, sent;
+            std::shared_ptr<const Object> wanted, sent;
             bool waiting = false;
         };
         struct Retired
         {
-            std::shared_ptr<const StemSet> stems;
+            std::shared_ptr<const Object> object;
             std::uint64_t replacedBy = 0;
         };
-        bool trySend (int deck);
+
+        bool trySend (int slot)
+        {
+            auto& s = slots[(size_t) slot];
+            if (! s.waiting)
+                return true;
+            const auto number = renderer.nextObjectNumber();
+            auto command = AudioCommand::forDeck (type, slot, 0.0, 0.0, number);
+            command.track = s.wanted.get();
+            if (! renderer.post (command))
+                return false;
+            if (s.sent != nullptr && s.sent != s.wanted)
+                retired.push_back ({ std::move (s.sent), number });
+            s.sent = s.wanted;
+            s.waiting = false;
+            return true;
+        }
 
         AudioRenderer& renderer;
-        std::array<Slot, kMaxDecks> slots;
+        const AudioCommand::Type type;
+        std::array<Slot, (size_t) NumSlots> slots;
         std::vector<Retired> retired;
-        std::uint64_t lastNumber = 0;
     };
+
+    using StemsHandOff = ObjectHandOff<StemSet, kMaxDecks>;
+    using SampleHandOff = ObjectHandOff<SampleSound, SamplerBank::numSlots>;
 }

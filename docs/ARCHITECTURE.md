@@ -198,3 +198,13 @@ d'état) et `Mixer` (volumes, crossfader, Master, protection, bus CUE et casque)
 - `AudioEngine/TrackHandOff` : `StemsHandOff`, même principe que pour les morceaux.
 - `DeckPlayer` : lit les 4 stems avec leurs gains lissés (30 ms), ou le morceau d'origine quand
   tout est à 100 %. `App/StemsDeckLink`, `UserInterface/StemsPanel`.
+
+Étapes 17 et 17 bis :
+
+- `EffectsEngine/BeatFx` : une unité d'effets (6 effets), lignes à retard de 10 s préparées à l'avance,
+  dosage lissé (20 ms), traîne de 4 s qui s'efface sur la dernière demi-seconde. Placée entre le deck
+  (avec ses stems) et la voie du mixer.
+- `EffectsEngine/SamplerBank` : 8 emplacements, lecture avec fondus de 3 ms, sons de départ fabriqués
+  par le calcul (aucun fichier). Le sampler entre dans le Master avant le volume et la protection.
+- `AudioEngine/TrackHandOff` : `ObjectHandOff<T>` remet stems et sons du sampler au thread audio
+  avec une numérotation commune, et ne les libère qu'une fois lâchés.

@@ -30,6 +30,10 @@ namespace docdj
         /** nullptr efface le choix enregistré. */
         void setAudioDeviceState (const juce::XmlElement* state);
 
+        /** Autres réglages (sampler, MIDI…) : une valeur par nom. */
+        juce::String getString (const juce::String& key, const juce::String& fallback = {}) const { return properties.getValue (key, fallback); }
+        void setString (const juce::String& key, const juce::String& value) { properties.setValue (key, value); }
+
         /** Écrit le fichier s'il a changé. Renvoie false si l'écriture a échoué. */
         bool save();
 

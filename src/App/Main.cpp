@@ -75,6 +75,7 @@ namespace docdj
             stemsDeckLink = std::make_unique<StemsDeckLink> (*deckManager, *audioEngine, *stems);
 
             services.engine = audioEngine.get();
+            services.settings = settings.get();
             services.stems = stems.get();
             services.decks = deckManager.get();
             services.library = library->isOpen() ? library.get() : nullptr;

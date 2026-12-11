@@ -182,3 +182,12 @@ le test à l'oreille sur Mac et sur PC reste nécessaire.
 - Melody = le reste : la somme des 4 stems redonne le morceau à 0,000001 près ;
 - deck avec stems : tous à 100 % = le morceau d'origine ; voix coupée = il ne reste que le reste ;
   aucune allocation dans le rendu.
+
+## Étapes 17 et 17 bis
+
+- chaque effet (ECHO, REVERB, FLANGER, PHASER, ROLL, CRUSH) change le son, sans valeur folle,
+  puis, une fois éteint et sa traîne finie, laisse passer le son à l'identique ;
+- écho d'un demi-temps à 120 BPM : la répétition tombe à 0,25 s (à 1 ms près) ;
+- sampler : silence au départ, le son joue, un nouvel appui le relance, il s'arrête à la fin ;
+  les 8 sons de départ existent ;
+- aucune allocation dans le rendu (6 effets allumés puis éteints, sampler).

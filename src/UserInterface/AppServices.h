@@ -13,6 +13,7 @@ namespace docdj
     class AnalysisService;
     class StemsService;
     class MidiManager;
+    class AppSettings;
 
     /** Ce que l'application donne à l'interface : moteur, decks, bibliothèque, analyse, stems, MIDI.
         Tout est créé et détruit par l'application (App/Main.cpp) ; l'interface ne fait qu'emprunter.
@@ -26,5 +27,6 @@ namespace docdj
         AnalysisService* analysis = nullptr;
         StemsService* stems = nullptr;
         MidiManager* midi = nullptr;
+        AppSettings* settings = nullptr;
     };
 }

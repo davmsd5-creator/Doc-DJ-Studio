@@ -56,7 +56,8 @@ namespace docdj
                          const std::array<bool, kMaxDecks>& active,
                          int numSamples,
                          float* masterLeft, float* masterRight,
-                         float* headphoneLeft, float* headphoneRight) noexcept
+                         float* headphoneLeft, float* headphoneRight,
+                         const float* extraLeft, const float* extraRight) noexcept
     {
         jassert (numSamples <= cueBus.getNumSamples());
 
@@ -108,6 +109,13 @@ namespace docdj
             addWithRamp (cueBus.getWritePointer (0), left, numSamples, cueGains[d], targetCue);
             addWithRamp (cueBus.getWritePointer (1), right, numSamples, cueGains[d], targetCue);
             cueGains[d] = targetCue;
+        }
+
+        // Sampler (étape 17 bis) : ajouté au Master, avant le volume Master et la protection.
+        if (extraLeft != nullptr && extraRight != nullptr)
+        {
+            juce::FloatVectorOperations::add (masterLeft, extraLeft, numSamples);
+            juce::FloatVectorOperations::add (masterRight, extraRight, numSamples);
         }
 
         // Volume Master, puis protection contre la saturation.

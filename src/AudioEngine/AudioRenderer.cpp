@@ -14,6 +14,9 @@ namespace docdj
           masterBuffer (2, maxInternalBlockSize),
           phonesBuffer (2, maxInternalBlockSize)
     {
+        samplerBuffer.setSize (2, maxInternalBlockSize);
+        samplerBuffer.clear();
+        fxParameters[1].deck = 1;
         deckBuffers.clear();
         masterBuffer.clear();
         phonesBuffer.clear();
@@ -38,6 +41,9 @@ namespace docdj
             deck.prepare (sampleRate);
 
         clock.prepare (sampleRate);
+        for (auto& unit : fx)
+            unit.prepare (sampleRate);
+        sampler.prepare (sampleRate);
         mixer.prepare (sampleRate, maxInternalBlockSize);
         restartCount.fetch_add (1, std::memory_order_release);
     }
@@ -93,10 +99,27 @@ namespace docdj
 
             clock.advance (blockSize);
 
+            // Effets sur la voie choisie (avant le mixer), calés sur le BPM du deck.
+            for (size_t u = 0; u < fx.size(); ++u)
+            {
+                const auto d = (size_t) juce::jlimit (0, kMaxDecks - 1, fxParameters[u].deck.load (std::memory_order_relaxed));
+                if (! active[d])
+                    continue;
+                auto bpmValue = decks[d].getNativeBpm() * decks[d].getTempoRatio();
+                if (bpmValue <= 0.0)
+                    bpmValue = clock.isValid() ? clock.getBpm() : 120.0;
+                fx[u].process (deckBuffers.getWritePointer ((int) (2 * d)), deckBuffers.getWritePointer ((int) (2 * d + 1)),
+                               blockSize, fxParameters[u], bpmValue);
+            }
+
+            sampler.render (samplerBuffer.getWritePointer (0), samplerBuffer.getWritePointer (1), blockSize,
+                            juce::jlimit (0.0f, 1.0f, samplerParameters.volume.load (std::memory_order_relaxed)));
+
             mixer.process (deckBuffers, active, blockSize,
                            masterBuffer.getWritePointer (0), masterBuffer.getWritePointer (1),
                            hasPhones ? phonesBuffer.getWritePointer (0) : nullptr,
-                           hasPhones ? phonesBuffer.getWritePointer (1) : nullptr);
+                           hasPhones ? phonesBuffer.getWritePointer (1) : nullptr,
+                           samplerBuffer.getReadPointer (0), samplerBuffer.getReadPointer (1));
 
             if (hasPhones)
             {
@@ -219,7 +242,16 @@ namespace docdj
             case AudioCommand::Type::setStems:
                 deck.setStems (static_cast<const StemSet*> (command.track));
                 deckStemsNumbers[deckIndex] = command.number;
-                appliedStemsNumber.store (command.number, std::memory_order_release);
+                appliedObjectNumber.store (command.number, std::memory_order_release);
+                break;
+
+            case AudioCommand::Type::loadSample:
+                sampler.setSound ((int) command.deck, static_cast<const SampleSound*> (command.track));
+                appliedObjectNumber.store (command.number, std::memory_order_release);
+                break;
+
+            case AudioCommand::Type::triggerSample:
+                sampler.trigger ((int) command.deck, command.value > 0.5);
                 break;
 
             case AudioCommand::Type::playPause:      deck.playPause();                          break;
@@ -250,9 +282,6 @@ namespace docdj
                 forcePhaseAlign = true;
                 break;
 
-            case AudioCommand::Type::triggerSample:
-            case AudioCommand::Type::loadSample:
-                break;
         }
     }
 
@@ -284,6 +313,9 @@ namespace docdj
             f.stemsNumber.store (deckStemsNumbers[d], std::memory_order_release);
             f.trackNumber.store (deckTrackNumbers[d], std::memory_order_release);
         }
+
+        for (size_t s = 0; s < samplePlaying.size(); ++s)
+            samplePlaying[s].store (sampler.isPlaying ((int) s), relaxed);
 
         clockFeedback.bpm.store (clock.getBpm(), relaxed);
         clockFeedback.beats.store (clock.getBeats(), relaxed);

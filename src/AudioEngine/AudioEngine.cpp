@@ -64,6 +64,7 @@ namespace docdj
 
         handOff.releaseAllAtShutdown();
         stemsHandOff.releaseAllAtShutdown();
+        sampleHandOff.releaseAllAtShutdown();
     }
 
     void AudioEngine::fadeOutBeforeClosing()
@@ -236,6 +237,7 @@ namespace docdj
     {
         handOff.update();
         stemsHandOff.update();
+        sampleHandOff.update();
     }
 
     //==============================================================================
