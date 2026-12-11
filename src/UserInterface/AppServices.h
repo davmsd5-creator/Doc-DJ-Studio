@@ -14,6 +14,7 @@ namespace docdj
     class StemsService;
     class MidiManager;
     class AppSettings;
+    class SampleLibrary;
 
     /** Ce que l'application donne à l'interface : moteur, decks, bibliothèque, analyse, stems, MIDI.
         Tout est créé et détruit par l'application (App/Main.cpp) ; l'interface ne fait qu'emprunter.
@@ -28,5 +29,6 @@ namespace docdj
         StemsService* stems = nullptr;
         MidiManager* midi = nullptr;
         AppSettings* settings = nullptr;
+        SampleLibrary* samples = nullptr;   // banque de samples (pads SAMPLER)
     };
 }

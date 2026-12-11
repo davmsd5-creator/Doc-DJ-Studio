@@ -16,6 +16,8 @@ namespace docdj
           masterBuffer (2, maxInternalBlockSize),
           phonesBuffer (2, maxInternalBlockSize)
     {
+        vocalBuffers.setSize (2 * kMaxDecks, maxInternalBlockSize);
+        vocalBuffers.clear();
         samplerBuffer.setSize (2, maxInternalBlockSize);
         samplerBuffer.clear();
         fxParameters[1].deck = 1;
@@ -45,6 +47,9 @@ namespace docdj
         clock.prepare (sampleRate);
         for (auto& unit : fx)
             unit.prepare (sampleRate);
+        for (auto& deckFx : padFx)
+            for (auto& unit : deckFx)
+                unit.prepare (sampleRate);
         sampler.prepare (sampleRate);
         mixer.prepare (sampleRate, maxInternalBlockSize);
         restartCount.fetch_add (1, std::memory_order_release);
@@ -90,6 +95,23 @@ namespace docdj
                 applyDeckControls (d, source);
             forcePhaseAlign = false;
 
+            // Voix à part quand un effet (pad ou unité) vise VOCAL ou INSTRU sur un deck qui a ses stems.
+            for (size_t d = 0; d < decks.size(); ++d)
+            {
+                bool wantSplit = false;
+                if (decks[d].getStems() != nullptr)
+                {
+                    for (size_t s = 0; s < (size_t) numPadFx; ++s)
+                        wantSplit = wantSplit || (padFxParameters[d][s].source.load (std::memory_order_relaxed) != FxParameters::ensemble
+                                                  && (padFxParameters[d][s].on.load (std::memory_order_relaxed) || padFx[d][s].isActive()));
+                    for (size_t u = 0; u < fx.size(); ++u)
+                        wantSplit = wantSplit || (fxParameters[u].deck.load (std::memory_order_relaxed) == (int) d
+                                                  && fxParameters[u].source.load (std::memory_order_relaxed) != FxParameters::ensemble
+                                                  && (fxParameters[u].on.load (std::memory_order_relaxed) || fx[u].isActive()));
+                }
+                decks[d].setSplitVocals (wantSplit);
+            }
+
             // Un seul départ de Key Lock par bloc (le calcul le plus lourd) : les autres attendent un bloc.
             bool reseedUsed = false;
             for (size_t d = 0; d < decks.size(); ++d)
@@ -99,6 +121,8 @@ namespace docdj
                 {
                     decks[d].render (deckBuffers.getWritePointer ((int) (2 * d)),
                                      deckBuffers.getWritePointer ((int) (2 * d + 1)),
+                                     vocalBuffers.getWritePointer ((int) (2 * d)),
+                                     vocalBuffers.getWritePointer ((int) (2 * d + 1)),
                                      blockSize, ! reseedUsed);
                     reseedUsed = reseedUsed || decks[d].didReseed();
                 }
@@ -106,21 +130,36 @@ namespace docdj
 
             clock.advance (blockSize);
 
-            // Effets sur la voie choisie (avant le mixer), calés sur le BPM du deck.
-            for (size_t u = 0; u < fx.size(); ++u)
-            {
-                const auto d = (size_t) juce::jlimit (0, kMaxDecks - 1, fxParameters[u].deck.load (std::memory_order_relaxed));
-                if (! active[d])
-                    continue;
-                auto bpmValue = decks[d].getNativeBpm() * decks[d].getTempoRatio();
-                if (bpmValue <= 0.0)
-                    bpmValue = clock.isValid() ? clock.getBpm() : 120.0;
-                fx[u].process (deckBuffers.getWritePointer ((int) (2 * d)), deckBuffers.getWritePointer ((int) (2 * d + 1)),
-                               blockSize, fxParameters[u], bpmValue);
-            }
+            // Effets de chaque deck (avant le mixer), calés sur le BPM du deck.
+            for (int d = 0; d < kMaxDecks; ++d)
+                if (active[(size_t) d])
+                    processDeckEffects (d, blockSize);
 
+            // Sampler : volume de chaque pad, et tempo suivi (Deck A, Deck B ou Master).
+            std::array<float, SamplerBank::numSlots> padGains {};
+            std::array<double, SamplerBank::numSlots> padTempos {};
+            for (size_t s = 0; s < padGains.size(); ++s)
+            {
+                padGains[s] = samplerParameters.slotVolume[s].load (std::memory_order_relaxed);
+                switch (samplerParameters.slotSync[s].load (std::memory_order_relaxed))
+                {
+                    case SamplerParameters::deckA:
+                    case SamplerParameters::deckB:
+                    {
+                        const auto& deck = decks[(size_t) (samplerParameters.slotSync[s].load (std::memory_order_relaxed) - 1)];
+                        padTempos[s] = deck.getTrack() != nullptr ? deck.getNativeBpm() * deck.getTempoRatio() : 0.0;
+                        break;
+                    }
+                    case SamplerParameters::master:
+                        padTempos[s] = clock.isValid() ? clock.getBpm() : 0.0;
+                        break;
+                    default:
+                        break;
+                }
+            }
             sampler.render (samplerBuffer.getWritePointer (0), samplerBuffer.getWritePointer (1), blockSize,
-                            juce::jlimit (0.0f, 1.0f, samplerParameters.volume.load (std::memory_order_relaxed)));
+                            juce::jlimit (0.0f, 1.0f, samplerParameters.volume.load (std::memory_order_relaxed)),
+                            padGains, padTempos);
 
             mixer.process (deckBuffers, active, blockSize,
                            masterBuffer.getWritePointer (0), masterBuffer.getWritePointer (1),
@@ -181,14 +220,16 @@ namespace docdj
         bool anySolo = false;
         for (auto& solo : c.stemSolo)
             anySolo = anySolo || solo.load (std::memory_order_relaxed);
-        std::array<float, DeckPlayer::numStems> gains {};
-        for (size_t s = 0; s < gains.size(); ++s)
+        std::array<float, DeckPlayer::numParts> gains {};
+        for (size_t s = 0; s < (size_t) DeckPlayer::numStems; ++s)
         {
             const bool silent = c.stemMute[s].load (std::memory_order_relaxed)
                                 || (anySolo && ! c.stemSolo[s].load (std::memory_order_relaxed));
             gains[s] = silent ? 0.0f : juce::jlimit (0.0f, 1.0f, c.stemLevel[s].load (std::memory_order_relaxed));
         }
-        deck.setStemGains (gains);
+        gains[4] = c.kickMute.load (std::memory_order_relaxed) ? 0.0f : gains[3];
+        gains[5] = c.hihatMute.load (std::memory_order_relaxed) ? 0.0f : gains[3];
+        deck.setPartGains (gains);
 
         // Tempo : fader de pitch, ou SYNC sur l'horloge Master.
         const double range = juce::jlimit (1.0, 100.0, (double) c.pitchRange.load (std::memory_order_relaxed));
@@ -300,6 +341,56 @@ namespace docdj
                 break;
 
         }
+    }
+
+    void AudioRenderer::processDeckEffects (int deck, int blockSize) noexcept
+    {
+        const auto d = (size_t) deck;
+        auto& player = decks[d];
+        auto bpmValue = player.getNativeBpm() * player.getTempoRatio();
+        if (bpmValue <= 0.0)
+            bpmValue = clock.isValid() ? clock.getBpm() : 120.0;
+
+        float* left = deckBuffers.getWritePointer (2 * deck);
+        float* right = deckBuffers.getWritePointer (2 * deck + 1);
+        float* vocalLeft = vocalBuffers.getWritePointer (2 * deck);
+        float* vocalRight = vocalBuffers.getWritePointer (2 * deck + 1);
+        const bool split = player.isSplit();
+
+        // 1. Effets sur une source (voix ou instrumental), quand la voix sort à part.
+        auto partial = [&] (BeatFx& unit, const FxParameters& p)
+        {
+            const auto source = p.source.load (std::memory_order_relaxed);
+            if (! split || source == FxParameters::ensemble)
+                return;
+            if (source == FxParameters::vocal)
+                unit.process (vocalLeft, vocalRight, blockSize, p, bpmValue);
+            else
+                unit.process (left, right, blockSize, p, bpmValue);
+        };
+        for (size_t s = 0; s < (size_t) numPadFx; ++s)
+            partial (padFx[d][s], padFxParameters[d][s]);
+        for (size_t u = 0; u < fx.size(); ++u)
+            if (fxParameters[u].deck.load (std::memory_order_relaxed) == deck)
+                partial (fx[u], fxParameters[u]);
+
+        if (split)
+        {
+            juce::FloatVectorOperations::add (left, vocalLeft, blockSize);
+            juce::FloatVectorOperations::add (right, vocalRight, blockSize);
+        }
+
+        // 2. Effets sur tout le deck (source ENSEMBLE).
+        auto whole = [&] (BeatFx& unit, const FxParameters& p)
+        {
+            if (p.source.load (std::memory_order_relaxed) == FxParameters::ensemble)
+                unit.process (left, right, blockSize, p, bpmValue);
+        };
+        for (size_t s = 0; s < (size_t) numPadFx; ++s)
+            whole (padFx[d][s], padFxParameters[d][s]);
+        for (size_t u = 0; u < fx.size(); ++u)
+            if (fxParameters[u].deck.load (std::memory_order_relaxed) == deck)
+                whole (fx[u], fxParameters[u]);
     }
 
     void AudioRenderer::publishFeedback() noexcept

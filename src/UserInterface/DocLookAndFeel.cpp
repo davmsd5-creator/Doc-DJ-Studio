@@ -116,4 +116,10 @@ namespace docdj
             g.fillRect (cap.withSizeKeepingCentre (1.5f, cap.getHeight() - 8.0f));
         }
     }
+
+    juce::Font DocLookAndFeel::getTextButtonFont (juce::TextButton& button, int buttonHeight)
+    {
+        const auto wanted = button.getProperties().getWithDefault ("fontHeight", 13.0);
+        return juce::Font (juce::FontOptions (juce::jmin ((float) (double) wanted, (float) buttonHeight * 0.62f)));
+    }
 }

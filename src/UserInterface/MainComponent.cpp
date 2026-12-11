@@ -11,23 +11,34 @@
 #include "UserInterface/Theme.h"
 #include "Core/Constants.h"
 #include "Core/Text.h"
+#include "EffectsEngine/SampleLibrary.h"
+#include "Settings/AppSettings.h"
 
 namespace docdj
 {
-    MainComponent::MainComponent (AppServices& services)
-        : engine     (*services.engine),
-          waveformA  (*services.engine, 0, theme::deckA),
-          waveformB  (*services.engine, 1, theme::deckB),
-          deckA      (services.decks->getDeck (0), *services.decks, *services.engine, theme::deckA),
-          mixer      (*services.engine),
-          deckB      (services.decks->getDeck (1), *services.decks, *services.engine, theme::deckB),
-          library    (services),
-          bpmPanel   (*services.engine),
-          stemsPanel (services),
-          effects    (services),
-          sampler    (services),
-          statusBar  (*services.engine)
+    MainComponent::MainComponent (AppServices& appServices)
+        : services   (appServices),
+          engine     (*appServices.engine),
+          shortcuts  (appServices.settings),
+          waveformA  (*appServices.engine, 0, theme::deckA),
+          waveformB  (*appServices.engine, 1, theme::deckB),
+          deckA      (appServices.decks->getDeck (0), *appServices.decks, *appServices.engine, theme::deckA),
+          mixer      (*appServices.engine),
+          deckB      (appServices.decks->getDeck (1), *appServices.decks, *appServices.engine, theme::deckB),
+          padsA      (appServices, *appServices.samples, 0, theme::deckA),
+          padsB      (appServices, *appServices.samples, 1, theme::deckB),
+          effects    (appServices),
+          library    (appServices),
+          sampleBank (*appServices.samples),
+          stemsPanel (appServices),
+          bpmPanel   (*appServices.engine),
+          side       (appServices.settings, { std::pair<juce::String, juce::Component*> { fr ("SAMPLES"), &sampleBank },
+                                              std::pair<juce::String, juce::Component*> { "STEMS", &stemsPanel },
+                                              std::pair<juce::String, juce::Component*> { fr ("BPM / HORLOGE"), &bpmPanel } }),
+          statusBar  (*appServices.engine)
     {
+        loadSession();
+
         library.loadOnDeck = [this] (int deck, const juce::File& file)
         {
             return (deck == 0 ? deckA : deckB).loadFile (file);
@@ -44,41 +55,42 @@ namespace docdj
             auto* midi = services.midi;
             midi->onBrowse = [this] (int delta) { library.moveSelection (delta); };
             midi->onLoadSelected = [this] (int deck) { library.loadSelected (deck); };
-            topBar.onMidiClicked = [this, midi]
+            midi->onPad = [this] (int deck, int tab, int function)
             {
-                juce::DialogWindow::LaunchOptions options;
-                options.content.setOwned (new MidiComponent (*midi));
-                options.dialogTitle = "MIDI";
-                options.dialogBackgroundColour = theme::background;
-                options.componentToCentreAround = this;
-                options.escapeKeyTriggersCloseButton = true;
-                options.useNativeTitleBar = true;
-                options.resizable = true;
-                options.launchAsync();
+                (deck == 0 ? padsA : padsB).press ((PerformancePanel::Tab) juce::jlimit (0, 3, tab), function, true);
             };
+            midi->isPadOn = [this] (int deck, int tab, int function)
+            {
+                return (deck == 0 ? padsA : padsB).isOn ((PerformancePanel::Tab) juce::jlimit (0, 3, tab), function);
+            };
+            topBar.onMidiClicked = [this, midi] { showDialog (new MidiComponent (*midi), "MIDI", true); };
         }
-
+        topBar.onKeysClicked = [this] { showDialog (new KeyboardShortcutsComponent (shortcuts), fr ("Raccourcis clavier"), true); };
         topBar.onAboutClicked = [this] { showAboutWindow(); };
         topBar.onSettingsClicked = [this] { showAudioSettingsWindow(); };
         addAndMakeVisible (topBar);
 
         overview.addAndMakeVisible (waveformA);
         overview.addAndMakeVisible (waveformB);
-        for (auto* panel : { &overview, (juce::Component*) &library, (juce::Component*) &bpmPanel,
-                             (juce::Component*) &stemsPanel, (juce::Component*) &effects, (juce::Component*) &sampler })
-            addAndMakeVisible (panel);
+        for (auto* c : { &overview, (juce::Component*) &deckA, (juce::Component*) &mixer, (juce::Component*) &deckB,
+                         (juce::Component*) &padsA, (juce::Component*) &effects, (juce::Component*) &padsB,
+                         (juce::Component*) &library, (juce::Component*) &side, (juce::Component*) &statusBar })
+            addAndMakeVisible (c);
 
-        addAndMakeVisible (deckA);
-        addAndMakeVisible (mixer);
-        addAndMakeVisible (deckB);
-
-        addAndMakeVisible (statusBar);
-
+        setWantsKeyboardFocus (true);
         setSize (kDefaultWindowWidth, kDefaultWindowHeight);
+        startTimer (2000);
     }
 
     MainComponent::~MainComponent()
     {
+        if (services.midi != nullptr)
+        {
+            services.midi->onPad = nullptr;
+            services.midi->isPadOn = nullptr;
+        }
+        stopTimer();
+        timerCallback();   // derniers réglages
         // La fenêtre des réglages se sert du moteur audio : on la ferme d'abord.
         audioSettingsWindow = nullptr;
     }
@@ -102,17 +114,155 @@ namespace docdj
         deckA.setBounds (z.deckA);
         mixer.setBounds (z.mixer);
         deckB.setBounds (z.deckB);
+        padsA.setBounds (z.padsA);
+        effects.setBounds (z.effects);
+        padsB.setBounds (z.padsB);
         library.setBounds (z.library);
-        // Bibliothèque agrandie : elle prend aussi la place des decks et du mixer.
-        for (auto* c : { (juce::Component*) &deckA, (juce::Component*) &mixer, (juce::Component*) &deckB })
+        side.setBounds (z.side);
+
+        // Bibliothèque agrandie : elle prend aussi la place des decks, du mixer et des pads.
+        for (auto* c : { (juce::Component*) &deckA, (juce::Component*) &mixer, (juce::Component*) &deckB,
+                         (juce::Component*) &padsA, (juce::Component*) &effects, (juce::Component*) &padsB })
             c->setVisible (! libraryExpanded);
         if (libraryExpanded)
-            library.setBounds (z.deckA.getUnion (z.deckB).getUnion (z.library));
-        bpmPanel.setBounds (z.bpmPanel);
-        stemsPanel.setBounds (z.stemsPanel);
-        effects.setBounds (z.effects);
-        sampler.setBounds (z.sampler);
+            library.setBounds (z.deckA.getUnion (z.deckB).getUnion (z.padsA).getUnion (z.padsB).getUnion (z.library));
         statusBar.setBounds (z.statusBar);
+    }
+
+    // ------------------------------------------------------------------ clavier
+
+    bool MainComponent::keyPressed (const juce::KeyPress& key)
+    {
+        const auto action = shortcuts.findAction (key);
+        if (action < 0)
+            return false;
+        for (const auto& held : heldKeys)
+            if (held.keyCode == key.getKeyCode())
+                return true;   // touche tenue : répétition automatique ignorée
+        heldKeys.push_back ({ key.getKeyCode(), action });
+
+        const auto a = KeyboardShortcuts::getAction (action);
+        auto& pads = a.deck == 0 ? padsA : padsB;
+        switch (a.kind)
+        {
+            case KeyboardShortcuts::playPause: engine.deckPlayPause (a.deck); break;
+            case KeyboardShortcuts::cue:       engine.deckCue (a.deck, true); break;
+            case KeyboardShortcuts::sync:
+            {
+                auto& sync = engine.getDeckControls (a.deck).sync;
+                sync = ! sync.load();
+                break;
+            }
+            default: pads.press ((PerformancePanel::Tab) a.kind, a.index, true); break;
+        }
+        return true;
+    }
+
+    bool MainComponent::keyStateChanged (bool)
+    {
+        // Relâchement : CUE et hot cues (aperçu à l'arrêt tant que la touche est tenue).
+        for (auto it = heldKeys.begin(); it != heldKeys.end();)
+        {
+            if (juce::KeyPress::isKeyCurrentlyDown (it->keyCode))
+            {
+                ++it;
+                continue;
+            }
+            const auto a = KeyboardShortcuts::getAction (it->action);
+            if (a.kind == KeyboardShortcuts::cue)
+                engine.deckCue (a.deck, false);
+            else if (a.kind == KeyboardShortcuts::hotCuePad)
+                (a.deck == 0 ? padsA : padsB).press (PerformancePanel::hotCues, a.index, false);
+            it = heldKeys.erase (it);
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ réglages de la séance
+
+    juce::String MainComponent::sessionSnapshot() const
+    {
+        juce::StringArray values;
+        for (int u = 0; u < AudioRenderer::numFxUnits; ++u)
+        {
+            auto& p = engine.getFxParameters (u);
+            values.add ("fx." + juce::String (u) + "=" + juce::String (p.type.load()) + "," + juce::String (p.depth.load()) + ","
+                        + juce::String (p.beats.load()) + "," + juce::String (p.deck.load()) + "," + juce::String (p.source.load()));
+        }
+        for (int d = 0; d < 2; ++d)
+        {
+            auto& c = engine.getDeckControls (d);
+            values.add ("deck." + juce::String (d) + "=" + juce::String (c.pitchRange.load()) + "," + juce::String ((int) c.keyLock.load())
+                        + "," + juce::String ((int) c.quantize.load()));
+        }
+        auto& clock = engine.getClockParameters();
+        values.add ("clock=" + juce::String (clock.source.load()) + "," + juce::String (clock.internalBpm.load()) + ","
+                    + juce::String (clock.externalBpm.load()));
+        values.add ("sampler.volume=" + juce::String (engine.getSamplerParameters().volume.load()));
+        return values.joinIntoString ("\n");
+    }
+
+    void MainComponent::loadSession()
+    {
+        if (services.settings == nullptr)
+            return;
+        savedSession = services.settings->getString ("session");
+        for (const auto& line : juce::StringArray::fromTokens (savedSession, "\n", {}))
+        {
+            const auto key = line.upToFirstOccurrenceOf ("=", false, false);
+            const auto v = juce::StringArray::fromTokens (line.fromFirstOccurrenceOf ("=", false, false), ",", {});
+            if (key.startsWith ("fx.") && v.size() == 5)
+            {
+                auto& p = engine.getFxParameters (key.getTrailingIntValue());
+                p.type = juce::jlimit (0, FxParameters::numTypes - 1, v[0].getIntValue());
+                p.depth = juce::jlimit (0.0f, 1.0f, v[1].getFloatValue());
+                p.beats = juce::jlimit (0.125f, 8.0f, v[2].getFloatValue());
+                p.deck = juce::jlimit (0, 1, v[3].getIntValue());
+                p.source = juce::jlimit (0, FxParameters::numSources - 1, v[4].getIntValue());
+            }
+            else if (key.startsWith ("deck.") && v.size() == 3)
+            {
+                auto& c = engine.getDeckControls (juce::jlimit (0, 1, key.getTrailingIntValue()));
+                c.pitchRange = juce::jlimit (1.0f, 100.0f, v[0].getFloatValue());
+                c.keyLock = v[1].getIntValue() != 0;
+                c.quantize = v[2].getIntValue() != 0;
+            }
+            else if (key == "clock" && v.size() == 3)
+            {
+                auto& clock = engine.getClockParameters();
+                clock.source = juce::jlimit (0, 3, v[0].getIntValue());
+                clock.internalBpm = juce::jlimit (40.0, 250.0, v[1].getDoubleValue());
+                clock.externalBpm = juce::jlimit (40.0, 250.0, v[2].getDoubleValue());
+            }
+            else if (key == "sampler.volume" && v.size() == 1)
+                engine.getSamplerParameters().volume = juce::jlimit (0.0f, 1.0f, v[0].getFloatValue());
+        }
+    }
+
+    void MainComponent::timerCallback()
+    {
+        if (services.settings == nullptr)
+            return;
+        const auto now = sessionSnapshot();
+        if (now != savedSession)
+        {
+            savedSession = now;
+            services.settings->setString ("session", now);
+            services.settings->save();
+        }
+    }
+
+    void MainComponent::showDialog (juce::Component* content, const juce::String& title, bool resizable)
+    {
+        juce::DialogWindow::LaunchOptions options;
+        options.content.setOwned (content);
+        options.dialogTitle = title;
+        options.dialogBackgroundColour = theme::background;
+        options.componentToCentreAround = this;
+        options.escapeKeyTriggersCloseButton = true;
+        options.useNativeTitleBar = true;
+        options.resizable = resizable;
+        options.launchAsync();
     }
 
     void MainComponent::showAboutWindow()

@@ -59,10 +59,12 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/TagReader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/MusicLibrary.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MusicLibrary/LibraryScanner.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/DrumSplitter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/StemSeparator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StemsEngine/StemsService.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EffectsEngine/BeatFx.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EffectsEngine/SamplerBank.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/EffectsEngine/SampleLibrary.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MIDIManager/MidiMapping.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MIDIManager/MidiManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/DeckEngine/DeckPlayer.cpp
@@ -93,7 +95,10 @@ target_sources(DocDJShared INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/LibraryComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/StemsPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/EffectsPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/SamplerPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/PerformancePanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/SampleBankPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/SidePanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/KeyboardShortcuts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MidiComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UserInterface/MainComponent.cpp)
 

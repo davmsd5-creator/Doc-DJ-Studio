@@ -56,7 +56,9 @@ namespace docdj
                 add (p + "jumpBack", name + fr ("saut de 4 temps en arrière"), K::button);
                 add (p + "jumpForward", name + fr ("saut de 4 temps en avant"), K::button);
                 for (int i = 1; i <= 8; ++i)
-                    add (p + "stempad" + juce::String (i), name + fr ("pad stems ") + juce::String (i), K::button);
+                    add (p + "stempad" + juce::String (i), name + fr ("pad STEMS ") + juce::String (i), K::button);
+                for (int i = 1; i <= 8; ++i)
+                    add (p + "samplerpad" + juce::String (i), name + fr ("pad SAMPLER ") + juce::String (i), K::button);
                 add (p + "partDrums", name + fr ("stems : DRUMS"), K::button);
                 add (p + "partVocal", name + fr ("stems : VOCAL"), K::button);
                 add (p + "partInst", name + fr ("stems : INST (Melody + Bass)"), K::button);
@@ -260,7 +262,7 @@ namespace docdj
                 note (shiftPads, 0x00 + i, p + "hotcueDelete" + k);
                 note (pads, 0x10 + i, p + "stempad" + k);          // PAD FX 1 : pads stems
                 note (pads, 0x20 + i, p + "beatjump" + k);         // BEAT JUMP
-                note (pads, 0x30 + i, "sampler.pad" + k);          // SAMPLER
+                note (pads, 0x30 + i, p + "samplerpad" + k);       // SAMPLER (banque du deck)
                 note (pads, 0x60 + i, p + "beatloop" + k);         // BEAT LOOP
             }
 

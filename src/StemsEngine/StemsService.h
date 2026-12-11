@@ -54,7 +54,11 @@ namespace docdj
 
         /** Stems déjà en mémoire pour un morceau, ou les fabrique depuis le cache (thread de fond). */
         static std::shared_ptr<StemSet> buildStemSet (const LoadedTrack& track, juce::AudioBuffer<float> vocals,
-                                                      juce::AudioBuffer<float> drums, juce::AudioBuffer<float> bass);
+                                                      juce::AudioBuffer<float> drums, juce::AudioBuffer<float> bass,
+                                                      juce::AudioBuffer<float> kick = {}, juce::AudioBuffer<float> hihat = {});
+
+        /** Nombre de fichiers du cache : voix, batterie, basse, kick, charleston. */
+        static constexpr int numCachedParts = 5;
 
         std::function<void (int deck, std::shared_ptr<const LoadedTrack> track, std::shared_ptr<const StemSet> stems)> onStemsReady;
 
@@ -71,8 +75,8 @@ namespace docdj
         void handleAsyncUpdate() override;
         void process (const Job& job);
         bool downloadModels (const Job& job, juce::String& error);
-        bool readCache (const juce::File& folder, const LoadedTrack& track, juce::AudioBuffer<float> (&parts)[3]) const;
-        bool writeCache (const juce::File& folder, double sampleRate, const juce::AudioBuffer<float> (&parts)[3]) const;
+        bool readCache (const juce::File& folder, const LoadedTrack& track, juce::AudioBuffer<float> (&parts)[numCachedParts]) const;
+        bool writeCache (const juce::File& folder, double sampleRate, const juce::AudioBuffer<float> (&parts)[numCachedParts]) const;
         juce::File cacheFolderFor (const juce::File& file) const;
         void setStatus (int deck, State state, float progress, const juce::String& message = {});
         bool isCurrent (const Job& job) const;

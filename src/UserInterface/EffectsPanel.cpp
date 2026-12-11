@@ -41,6 +41,9 @@ namespace docdj
 
             setUp (unit.deckButton, "A", fr ("Voie traitée : Deck A ou Deck B"), theme::accent,
                    [&p] { p.deck = p.deck.load() == 0 ? 1 : 0; });
+            setUp (unit.sourceButton, "ENSEMBLE", fr ("Source : tout le deck (ENSEMBLE), la voix seule (VOCAL) ou "
+                                                      "l'instrumental seul (INSTRU). VOCAL et INSTRU demandent les stems du deck."),
+                   theme::accent, [&p] { p.source = (p.source.load() + 1) % FxParameters::numSources; });
             setUp (unit.onButton, "ON", fr ("Allume ou éteint l'effet (l'écho et la réverbération laissent finir leur traîne)"),
                    juce::Colour (0xff38e08c), [&p] { p.on = ! p.on.load(); });
             setUp (unit.shorter, juce::String::fromUTF8 ("◀"), fr ("Durée plus courte"), theme::accent,
@@ -48,8 +51,12 @@ namespace docdj
             setUp (unit.longer, juce::String::fromUTF8 ("▶"), fr ("Durée plus longue"), theme::accent,
                    [&p] { p.beats = juce::jmin (8.0f, p.beats.load() * 2.0f); });
             for (int t = 0; t < 6; ++t)
-                setUp (unit.types[(size_t) t], FxParameters::getName (t), fr ("Choisir l'effet"), theme::accent,
+            {
+                setUp (unit.types[(size_t) t], FxParameters::getShortName (t), fr ("Effet ") + FxParameters::getName (t), theme::accent,
                        [&p, t] { p.type = t; });
+                unit.types[(size_t) t].getProperties().set ("fontHeight", 10.0f);
+            }
+            unit.sourceButton.getProperties().set ("fontHeight", 11.0f);
 
             unit.depth.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
             unit.depth.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
@@ -73,6 +80,15 @@ namespace docdj
             unit.deckButton.setButtonText (deck == 0 ? "A" : "B");
             unit.deckButton.setColour (juce::TextButton::buttonColourId, (deck == 0 ? theme::deckA : theme::deckB).withAlpha (0.35f));
             unit.onButton.setToggleState (p.on.load(), juce::dontSendNotification);
+            const auto source = p.source.load();
+            unit.sourceButton.setButtonText (FxParameters::getSourceName (source));
+            const bool stemsReady = services.engine->getDeckState (deck).stemsActive || services.engine->getDeckStems (deck) != nullptr;
+            unit.sourceButton.setColour (juce::TextButton::buttonColourId,
+                                         source == FxParameters::ensemble ? theme::panelRaised
+                                         : (stemsReady ? juce::Colour (0xffff5cc8).withAlpha (0.45f) : theme::error.withAlpha (0.35f)));
+            unit.sourceButton.setTooltip (source != FxParameters::ensemble && ! stemsReady
+                                              ? fr ("Cette source demande les stems du deck : préparez-les (onglet STEMS).")
+                                              : fr ("Source : ENSEMBLE (tout le deck), VOCAL (voix seule) ou INSTRU (instrumental seul)."));
             for (int t = 0; t < 6; ++t)
                 unit.types[(size_t) t].setToggleState (p.type.load() == t, juce::dontSendNotification);
             if (! unit.depth.isMouseButtonDown())
@@ -87,44 +103,38 @@ namespace docdj
         for (auto& unit : units)
         {
             auto& p = services.engine->getFxParameters (unit.index);
-            const auto state = services.engine->getDeckState (p.deck.load());
             g.setColour (theme::textPrimary);
             g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-            g.drawText ("FX " + juce::String (unit.index + 1), unit.titleArea, juce::Justification::centredLeft, false);
-
-            auto beats = unit.beatsArea;
-            g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
-            g.drawText (beatsText (p.beats.load()), beats.removeFromTop (beats.getHeight() / 2 + 4), juce::Justification::centredBottom, false);
-            g.setColour (theme::textSecondary);
-            g.setFont (juce::FontOptions (10.5f));
-            g.drawText (fr ("temps · ") + (state.bpm > 0.0 ? juce::String (state.bpm, 1) : juce::String ("120")) + " BPM",
-                        beats, juce::Justification::centredTop, false);
+            g.drawText ("FX" + juce::String (unit.index + 1), unit.titleArea, juce::Justification::centredLeft, false);
+            g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+            g.drawText (beatsText (p.beats.load()), unit.beatsArea, juce::Justification::centred, false);
         }
     }
 
     void EffectsPanel::resized()
     {
+        // Les deux unités l'une sous l'autre (colonne centrale, sous le mixer).
         auto area = ui::panelContent (getLocalBounds(), true);
-        const auto unitWidth = area.getWidth() / 2;
+        const auto unitHeight = area.getHeight() / 2;
         for (auto& unit : units)
         {
-            auto part = area.removeFromLeft (unitWidth).reduced (4, 0);
-            auto top = part.removeFromTop (juce::jmin (24, part.getHeight() / 2));
-            unit.titleArea = top.removeFromLeft (34);
-            unit.deckButton.setBounds (top.removeFromLeft (30).reduced (1, 0));
-            top.removeFromLeft (4);
-            const auto w = top.getWidth() / 6;
-            for (auto& b : unit.types)
-                b.setBounds (top.removeFromLeft (w).reduced (1, 0));
+            auto part = area.removeFromTop (unitHeight).reduced (0, 2);
+            const auto rowHeight = juce::jmin (24, (part.getHeight() - 2) / 2);
+            auto top = part.removeFromTop (rowHeight);
+            unit.titleArea = top.removeFromLeft (30);
+            unit.deckButton.setBounds (top.removeFromLeft (26).reduced (1, 0));
+            unit.sourceButton.setBounds (top.removeFromLeft (juce::jmax (56, top.getWidth() / 4)).reduced (1, 0));
+            unit.onButton.setBounds (top.removeFromLeft (42).reduced (1, 0));
+            unit.longer.setBounds (top.removeFromRight (22).reduced (0, 1));
+            unit.shorter.setBounds (top.removeFromRight (22).reduced (0, 1));
+            unit.beatsArea = top;
 
-            part.removeFromTop (4);
-            unit.onButton.setBounds (part.removeFromLeft (64).reduced (1, 0));
-            part.removeFromLeft (6);
-            unit.depth.setBounds (part.removeFromLeft (juce::jmin (part.getHeight(), 48)));
-            part.removeFromLeft (6);
-            unit.shorter.setBounds (part.removeFromLeft (28).withSizeKeepingCentre (28, 24));
-            unit.beatsArea = part.removeFromLeft (110);
-            unit.longer.setBounds (part.removeFromLeft (28).withSizeKeepingCentre (28, 24));
+            part.removeFromTop (2);
+            auto bottom = part.removeFromTop (rowHeight);
+            unit.depth.setBounds (bottom.removeFromRight (juce::jmin (30, bottom.getHeight() + 6)));
+            const auto w = bottom.getWidth() / 6;
+            for (auto& b : unit.types)
+                b.setBounds (bottom.removeFromLeft (w).reduced (1, 0));
         }
     }
 }

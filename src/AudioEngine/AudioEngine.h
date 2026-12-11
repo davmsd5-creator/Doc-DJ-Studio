@@ -110,6 +110,7 @@ namespace docdj
 
         /** Effets (étape 17) : 2 unités. */
         FxParameters& getFxParameters (int unit) noexcept { return renderer.getFxParameters (unit); }
+        FxParameters& getPadFxParameters (int deck, int slot) noexcept { return renderer.getPadFxParameters (deck, slot); }
 
         /** Le morceau que le thread audio a (ou va avoir) sur ce deck. */
         std::shared_ptr<const LoadedTrack> getDeckTrack (int deck) const;

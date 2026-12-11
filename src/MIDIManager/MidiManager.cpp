@@ -379,8 +379,20 @@ namespace docdj
             else if (p.action == "beatjump" && p.number >= 1) engine.deckCommand (T::beatJump, d, jumps[p.number - 1]);
             else if (p.action == "stempad" && p.number >= 1)
             {
-                auto& flag = p.number <= 4 ? c.stemMute[(size_t) p.number - 1] : c.stemSolo[(size_t) p.number - 5];
-                flag = ! flag.load();
+                if (onPad)
+                    onPad (d, 1, p.number - 1);   // onglet STEMS : VOCAL, MELODY, BASS, ACAPELLA, KICK, HI-HAT, FX, INSTRUMENTAL
+                else
+                {
+                    auto& flag = p.number <= 4 ? c.stemMute[(size_t) p.number - 1] : c.stemSolo[(size_t) p.number - 5];
+                    flag = ! flag.load();
+                }
+            }
+            else if (p.action == "samplerpad" && p.number >= 1)
+            {
+                if (onPad)
+                    onPad (d, 3, p.number - 1);   // banque de samples choisie par ce deck
+                else
+                    engine.triggerSample (d * 8 + p.number - 1, true);
             }
             else if (p.action == "partDrums")    c.stemMute[3] = ! c.stemMute[3].load();
             else if (p.action == "partVocal")    c.stemMute[0] = ! c.stemMute[0].load();
@@ -452,7 +464,9 @@ namespace docdj
                 else if (p.action == "keylock")  lit = c.keyLock.load();
                 else if (p.action == "quantize") lit = c.quantize.load();
                 else if (p.action == "autoLoop" || p.action == "reloop") lit = s.looping;
-                else if (p.action == "hotcue" && p.number >= 1) lit = s.hotCues[(size_t) p.number - 1] >= 0.0;
+                else if (p.action == "hotcue" && p.number >= 1) lit = s.hasTrack && s.hotCues[(size_t) p.number - 1] >= 0.0;
+                else if (p.action == "stempad" && p.number >= 1 && isPadOn) lit = s.stemsActive && isPadOn (p.index, 1, p.number - 1);
+                else if (p.action == "samplerpad" && p.number >= 1) lit = engine.getSample (p.index * 8 + p.number - 1) != nullptr;
                 else if (p.action == "partVocal") lit = s.stemsActive && ! c.stemMute[0].load();
                 else if (p.action == "partDrums") lit = s.stemsActive && ! c.stemMute[3].load();
                 else if (p.action == "partInst")  lit = s.stemsActive && ! c.stemMute[1].load();

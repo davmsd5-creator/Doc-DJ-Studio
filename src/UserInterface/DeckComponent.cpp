@@ -92,23 +92,27 @@ namespace docdj
                [this] { controls.quantize = ! controls.quantize.load(); });
         setUp (bpmButton, "BPM", fr ("BPM du morceau : saisie, ×2, ×½, grille"), accent, [this] { showBpmMenu(); });
 
-        setUp (padModeButton, "CUE", fr ("Pads : HOT CUES, ou STEMS (1-4 : couper Vocals, Melody, Bass, Drums ; 5-8 : solo)"),
-               accent, [this] { stemPads = ! stemPads; });
-        for (size_t i = 0; i < hotCuePads.size(); ++i)
-            setUp (hotCuePads[i], juce::String ((int) i + 1), fr ("Hot cue : clic = poser ou sauter • Maj+clic = effacer"),
-                   ui::hotCueColours[i], [this, i]
+        bpmEdit.setEditable (true, true, false);
+        bpmEdit.setJustificationType (juce::Justification::centred);
+        bpmEdit.setFont (juce::FontOptions (24.0f, juce::Font::bold));
+        bpmEdit.setColour (juce::Label::textColourId, theme::textPrimary);
+        bpmEdit.setColour (juce::Label::backgroundColourId, theme::panelRaised);
+        bpmEdit.setColour (juce::Label::outlineColourId, accent.withAlpha (0.55f));
+        bpmEdit.setColour (juce::Label::backgroundWhenEditingColourId, juce::Colours::black);
+        bpmEdit.setColour (juce::Label::textWhenEditingColourId, juce::Colours::white);
+        bpmEdit.setTooltip (fr ("BPM actuel : cliquez, tapez un tempo (ex. 128) puis Entrée. "
+                                "Sans BPM connu, la valeur devient le BPM du morceau."));
+        bpmEdit.onEditorShow = [this]
+        {
+            if (auto* editor = bpmEdit.getCurrentTextEditor())
             {
-                if (stemPads)
-                {
-                    auto& flag = i < 4 ? controls.stemMute[i] : controls.stemSolo[i - 4];
-                    flag = ! flag.load();
-                    return;
-                }
-                if (juce::ModifierKeys::currentModifiers.isShiftDown())
-                    command (AudioCommand::Type::deleteHotCue, 0.0, i);
-                else
-                    command (AudioCommand::Type::hotCue, 1.0, i);
-            });
+                editor->setInputRestrictions (7, "0123456789.,");
+                editor->setJustification (juce::Justification::centred);
+                editor->selectAll();
+            }
+        };
+        bpmEdit.onTextChange = [this] { applyTypedBpm (bpmEdit.getText()); };
+        addAndMakeVisible (bpmEdit);
 
         setUp (jumpBackButton, juce::String::fromUTF8 ("◀"), fr ("Saut en arrière (taille de la boucle)"), accent,
                [this] { command (AudioCommand::Type::beatJump, -loopBeats); });
@@ -225,6 +229,19 @@ namespace docdj
             g.drawText ("-" + ui::formatClock (remaining), times, juce::Justification::centredRight, false);
         }
 
+        // À droite du BPM : écart de pitch.
+        if (playback.hasTrack)
+        {
+            auto pitchInfo = pitchInfoArea.reduced (4, 0);
+            g.setColour (theme::textSecondary);
+            g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+            g.drawText ("PITCH", pitchInfo.removeFromTop (pitchInfo.getHeight() / 2), juce::Justification::bottomLeft, false);
+            g.setColour (std::abs (playback.pitchPercent) < 0.005 ? theme::textSecondary : theme::textPrimary);
+            g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+            g.drawText ((playback.pitchPercent >= 0.0 ? "+" : "") + juce::String (playback.pitchPercent, 2) + " %", pitchInfo,
+                        juce::Justification::topLeft, false);
+        }
+
         const bool showNotice = notice.isNotEmpty() && juce::Time::getMillisecondCounter() < noticeUntil;
         juce::String footer = showNotice ? notice : juce::String();
         if (! showNotice && controls.sync.load())
@@ -268,13 +285,6 @@ namespace docdj
             b->setBounds (loopRow.removeFromLeft (b == &loopButton || b == &reloopButton ? loopWidth * 3 / 2 : loopWidth).reduced (1, 0));
 
         area.removeFromBottom (4);
-        auto pads = area.removeFromBottom (row);
-        padModeButton.setBounds (pads.removeFromLeft (46).reduced (1, 0));
-        const auto padWidth = pads.getWidth() / 8;
-        for (auto& pad : hotCuePads)
-            pad.setBounds (pads.removeFromLeft (padWidth).reduced (1, 0));
-
-        area.removeFromBottom (4);
         overview.setBounds (area.removeFromBottom (juce::jlimit (18, 30, h / 10)));
         area.removeFromBottom (4);
 
@@ -288,8 +298,13 @@ namespace docdj
         area.removeFromLeft (8);
         area.removeFromRight (4);
 
-        timeArea = area.removeFromTop (juce::jmin (26, area.getHeight() / 4));
-        const auto buttonHeight = juce::jlimit (18, 26, area.getHeight() / 3 - 4);
+        timeArea = area.removeFromTop (juce::jmin (24, area.getHeight() / 5));
+        area.removeFromTop (2);
+        auto bpmRow = area.removeFromTop (juce::jlimit (26, 40, area.getHeight() / 3));
+        pitchInfoArea = bpmRow.removeFromRight (juce::jmin (64, bpmRow.getWidth() / 3));
+        bpmEdit.setBounds (bpmRow.reduced (0, 1));
+        area.removeFromTop (4);
+        const auto buttonHeight = juce::jlimit (18, 26, area.getHeight() / 2 - 4);
         auto row1 = area.removeFromTop (buttonHeight);
         syncButton.setBounds (row1.removeFromLeft (row1.getWidth() / 2).reduced (1, 0));
         masterButton.setBounds (row1.reduced (1, 0));
@@ -331,31 +346,11 @@ namespace docdj
         loopButton.setButtonText ("LOOP " + beatsLabel (loopBeats));
         loopButton.setToggleState (playback.looping, juce::dontSendNotification);
         reloopButton.setButtonText (playback.looping ? "EXIT" : "RELOOP");
-        static const char* stemLabels[] = { "VOC", "MEL", "BASS", "DRUM" };
-        static const juce::Colour stemColours[] = { juce::Colour (0xffff5cc8), juce::Colour (0xffffd93d),
-                                                    juce::Colour (0xff4cd964), juce::Colour (0xff3dd6ff) };
-        padModeButton.setButtonText (stemPads ? "STEM" : "CUE");
-        padModeButton.setToggleState (stemPads, juce::dontSendNotification);
-        for (size_t i = 0; i < hotCuePads.size(); ++i)
-        {
-            auto& pad = hotCuePads[i];
-            if (stemPads)
-            {
-                const auto s = i % 4;
-                const bool on = i < 4 ? ! controls.stemMute[s].load() : controls.stemSolo[s].load();
-                pad.setButtonText (i < 4 ? juce::String (stemLabels[s]) : "S " + juce::String (stemLabels[s]));
-                pad.setColour (juce::TextButton::buttonOnColourId, stemColours[s]);
-                pad.setToggleState (on && playback.stemsActive, juce::dontSendNotification);
-                pad.setAlpha (playback.stemsActive ? 1.0f : 0.5f);
-            }
-            else
-            {
-                pad.setButtonText (juce::String ((int) i + 1));
-                pad.setColour (juce::TextButton::buttonOnColourId, ui::hotCueColours[i]);
-                pad.setToggleState (playback.hotCues[i] >= 0.0, juce::dontSendNotification);
-                pad.setAlpha (1.0f);
-            }
-        }
+        if (! bpmEdit.isBeingEdited())
+            bpmEdit.setText (playback.hasTrack ? ui::formatBpm (playback.bpm) : juce::String ("--.--"), juce::dontSendNotification);
+        bpmEdit.setEditable (playback.hasTrack, playback.hasTrack, false);
+        const auto range = (int) controls.pitchRange.load();
+        rangeButton.setButtonText (juce::String::fromUTF8 ("±") + juce::String (range) + " %");
 
         jog.update (playback);
         overview.update (engine.getDeckTrack (deck.getIndex()), playback);
@@ -364,7 +359,8 @@ namespace docdj
             notice.clear();
         if (deck.getState() == Deck::State::loading || std::abs (previous.position - playback.position) > 0.05
             || previous.playing != playback.playing || previous.hasTrack != playback.hasTrack
-            || previous.nativeBpm != playback.nativeBpm || previous.syncStatus != playback.syncStatus)
+            || previous.nativeBpm != playback.nativeBpm || previous.syncStatus != playback.syncStatus
+            || std::abs (previous.pitchPercent - playback.pitchPercent) > 0.005)
             repaint();
     }
 
@@ -420,6 +416,46 @@ namespace docdj
             return;
         }
         engine.setDeckBeatgrid (deck.getIndex(), cleaned, playback.firstBeat);
+    }
+
+    void DeckComponent::applyTypedBpm (const juce::String& text)
+    {
+        const auto wanted = bpm::clean (text.replaceCharacter (',', '.').getDoubleValue());
+        if (! playback.hasTrack)
+            return;
+        if (wanted <= 0.0)
+        {
+            showNotice (fr ("BPM non valable."));
+            return;
+        }
+        if (playback.nativeBpm <= 0.0)
+        {
+            // Morceau sans BPM connu : la valeur tapée devient son BPM (pitch à 0).
+            setNativeBpm (wanted);
+            pitchFader.setValue (0.0, juce::sendNotificationSync);
+            return;
+        }
+
+        // Le tempo tapé s'applique tout de suite : pitch (et plage, si elle est trop petite).
+        const auto percent = (wanted / playback.nativeBpm - 1.0) * 100.0;
+        auto range = (double) controls.pitchRange.load();
+        if (std::abs (percent) > range)
+            for (size_t i = 0; i < bpm::pitchRanges.size(); ++i)
+                if (bpm::pitchRanges[i] >= std::abs (percent) || i + 1 == bpm::pitchRanges.size())
+                {
+                    range = bpm::pitchRanges[i];
+                    rangeIndex = (int) i;
+                    break;
+                }
+        if (std::abs (percent) > range)
+            showNotice (fr ("Tempo hors de la plage du pitch (±50 %) : limité."));
+        controls.pitchRange = (float) range;
+        if (controls.sync.load())
+        {
+            controls.sync = false;
+            showNotice (fr ("SYNC coupé : tempo tapé à la main."));
+        }
+        pitchFader.setValue (juce::jlimit (-1.0, 1.0, -percent / range), juce::sendNotificationSync);
     }
 
     void DeckComponent::showNotice (const juce::String& text)

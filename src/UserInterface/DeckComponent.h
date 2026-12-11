@@ -17,8 +17,9 @@
 namespace docdj
 {
     /** Un deck à l'écran : chargement (bouton, glisser-déposer depuis un dossier ou la bibliothèque),
-        jog, pitch, SYNC, MASTER, Key Lock, BPM du morceau, vue du morceau entier, 8 hot cues,
-        boucles et saut de temps, CUE et lecture. */
+        jog, BPM actuel près du jog (cliquer et taper un tempo), pitch, SYNC, MASTER, Key Lock, grille,
+        vue du morceau entier, boucles et saut de temps, CUE et lecture. Les pads sont dans la zone de
+        performance (PerformancePanel), pas sur le deck. */
     class DeckComponent final : public juce::Component,
                                 public juce::FileDragAndDropTarget,
                                 public juce::DragAndDropTarget,
@@ -56,6 +57,7 @@ namespace docdj
         void updateControls();
         void showBpmMenu();
         void setNativeBpm (double value);
+        void applyTypedBpm (const juce::String& text);
         void command (AudioCommand::Type type, double value = 0.0, std::uint64_t number = 0);
 
         Deck& deck;
@@ -70,9 +72,7 @@ namespace docdj
         TrackOverview overview;
         juce::Slider pitchFader;
         juce::TextButton rangeButton, syncButton, masterButton, keyLockButton, quantizeButton, bpmButton;
-        std::array<juce::TextButton, 8> hotCuePads;
-        juce::TextButton padModeButton;
-        bool stemPads = false;   // pads : hot cues, ou mute (1-4) et solo (5-8) des stems
+        juce::Label bpmEdit;   // BPM actuel, modifiable au clavier
         juce::TextButton jumpBackButton, halveButton, loopButton, doubleButton, loopInButton, loopOutButton,
                          reloopButton, jumpForwardButton;
         TransportButton cueButton, playButton;
@@ -82,7 +82,7 @@ namespace docdj
         DeckPlaybackState playback;
         double loopBeats = 4.0;
         int rangeIndex = 1;   // ±8 %
-        juce::Rectangle<int> headerArea, infoArea, timeArea, footerArea;
+        juce::Rectangle<int> headerArea, infoArea, timeArea, footerArea, pitchInfoArea;
         juce::String notice;
         juce::uint32 noticeUntil = 0;
 

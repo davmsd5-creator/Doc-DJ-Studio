@@ -16,6 +16,7 @@
 #include "Core/BuildInfo.h"
 #include "DeckManager/DeckManager.h"
 #include "DeckManager/TrackDecoder.h"
+#include "EffectsEngine/SampleLibrary.h"
 #include "Settings/AppSettings.h"
 #include "UserInterface/DocLookAndFeel.h"
 #include "UserInterface/FrenchTranslations.h"
@@ -79,7 +80,12 @@ namespace docdj
             midi = std::make_unique<MidiManager> (*audioEngine, *deckManager,
                                                   MusicLibrary::getDefaultFile().getSiblingFile ("midi-mapping.xml"));
 
+            // Banque de samples (version 1.1) : sons copiés dans le dossier « Samples » de l'application.
+            samples = std::make_unique<SampleLibrary> (*audioEngine, settings.get(),
+                                                       MusicLibrary::getDefaultFile().getParentDirectory().getChildFile ("Samples"));
+
             services.engine = audioEngine.get();
+            services.samples = samples.get();
             services.midi = midi.get();
             services.settings = settings.get();
             services.stems = stems.get();
@@ -122,6 +128,7 @@ namespace docdj
             // (les chargements en cours sont annulés), le moteur audio, les réglages, et enfin
             // les traductions et l'apparence.
             mainWindow = nullptr;
+            samples = nullptr;
             midi = nullptr;
             libraryDeckLink = nullptr;
             stemsDeckLink = nullptr;
@@ -185,6 +192,7 @@ namespace docdj
         std::unique_ptr<StemsService> stems;
         std::unique_ptr<MidiManager> midi;
         std::unique_ptr<StemsDeckLink> stemsDeckLink;
+        std::unique_ptr<SampleLibrary> samples;
         AppServices services;
         std::unique_ptr<MainWindow> mainWindow;
     };

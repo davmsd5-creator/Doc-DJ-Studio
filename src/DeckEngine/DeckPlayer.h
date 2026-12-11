@@ -5,6 +5,7 @@
 #pragma once
 
 #include <array>
+#include <vector>
 #include <memory>
 
 #include "DeckManager/LoadedTrack.h"
@@ -31,6 +32,8 @@ namespace docdj
         static constexpr double declickSeconds = 0.004;
         static constexpr int numHotCues = 8;
         static constexpr int numStems = 4;
+        /** Parties lues dans les stems : Vocals, Melody, Bass, reste de la batterie, Kick, Hi-hat. */
+        static constexpr int numParts = 6;
         /** Un tour de jog = 1,8 s de musique, comme un vinyle à 33⅓ tours/min. */
         static constexpr double secondsPerTurn = 1.8;
 
@@ -47,6 +50,13 @@ namespace docdj
         void setStems (const StemSet* stems) noexcept;
         /** Gains des 4 stems (lissés). Tous à 1 : le morceau d'origine est lu tel quel. */
         void setStemGains (const std::array<float, numStems>& gains) noexcept;
+        /** Gains des 6 parties (Vocals, Melody, Bass, reste de la batterie, Kick, Hi-hat), lissés. */
+        void setPartGains (const std::array<float, numParts>& gains) noexcept { partGains = gains; }
+        /** Voix à part : le deck sort deux bus (instrumental et voix) pour les effets routés sur
+            VOCAL ou INSTRU. Avec le Key Lock, le passage d'un mode à l'autre se fait en fondu. */
+        void setSplitVocals (bool shouldSplit) noexcept { splitWanted = shouldSplit; }
+        /** Le dernier rendu a sorti la voix à part. */
+        bool isSplit() const noexcept { return split; }
 
         void playPause() noexcept;
         void setPlaying (bool shouldPlay) noexcept;
@@ -109,6 +119,10 @@ namespace docdj
             allowReseed = false : si le Key Lock doit repartir (saut, départ), ce bloc reste en lecture
             simple et le Key Lock repart au bloc suivant (pour ne pas cumuler deux départs coûteux). */
         void render (float* left, float* right, int numSamples, bool allowReseed = true) noexcept;
+        /** Pareil, avec la voix à part quand isSplit() : left / right reçoivent l'instrumental,
+            vocalLeft / vocalRight la voix (sinon tout est dans left / right et la voix est muette). */
+        void render (float* left, float* right, float* vocalLeft, float* vocalRight, int numSamples,
+                     bool allowReseed = true) noexcept;
         /** Le dernier rendu a relancé le Key Lock (le calcul le plus lourd du deck). */
         bool didReseed() const noexcept { return reseeded; }
 
@@ -125,21 +139,26 @@ namespace docdj
         struct KeyLock;
 
         void readFrame (double where, float& left, float& right) const noexcept;
+        void readFrame (double where, bool separateVocals, float& left, float& right,
+                        float& vocalLeft, float& vocalRight) const noexcept;
         void jumpTo (double newPosition) noexcept;
         void updateTargetGain() noexcept;
         void updateIncrement() noexcept;
         double snap (double where) const noexcept;
         double beatLength() const noexcept;
-        void renderVarispeed (float* left, float* right, int numSamples) noexcept;
-        void renderKeyLocked (float* left, float* right, int numSamples) noexcept;
+        void renderVarispeed (float* left, float* right, float* vocalLeft, float* vocalRight, int numSamples) noexcept;
+        void renderKeyLocked (float* left, float* right, float* vocalLeft, float* vocalRight, int numSamples,
+                              bool wantSplit, bool allowReseed) noexcept;
         void advanceGain() noexcept;
         void handleLoopAndEnd() noexcept;
 
         const LoadedTrack* track = nullptr;
         const StemSet* stems = nullptr;
-        std::array<float, numStems> stemGains { 1.0f, 1.0f, 1.0f, 1.0f };
-        std::array<float, numStems> stemGainsNow { 1.0f, 1.0f, 1.0f, 1.0f };
+        std::array<float, numParts> partGains { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+        std::array<float, numParts> partGainsNow { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
         bool useStems = false;
+        bool splitWanted = false, split = false;
+        std::array<std::vector<float>, 2> vocalScratch;
 
         double trackRate = 48000.0;
         double trackLength = 0.0;        // en échantillons du morceau

@@ -13,8 +13,8 @@ namespace
 {
     std::vector<juce::Rectangle<int>> allZones (const docdj::LayoutZones& z)
     {
-        return { z.topBar,  z.overview,  z.deckA,      z.mixer,   z.deckB,    z.library,
-                 z.bpmPanel, z.stemsPanel, z.effects, z.sampler, z.statusBar };
+        return { z.topBar, z.overview, z.deckA, z.mixer, z.deckB, z.padsA, z.effects, z.padsB,
+                 z.library, z.side, z.statusBar };
     }
 }
 
@@ -54,11 +54,16 @@ TEST_CASE ("Les decks A et B ont la meme taille, de part et d'autre du mixer", "
     REQUIRE (z.mixer.getRight() == z.deckB.getX());
 }
 
-TEST_CASE ("Le sampler est aligne sous les panneaux BPM manuel et Stems", "[layout]")
+TEST_CASE ("Les pads de chaque deck sont sous leur deck, les effets sous le mixer", "[layout]")
 {
     const auto z = docdj::computeMainLayout ({ 0, 0, 1440, 900 });
 
-    REQUIRE (z.bpmPanel.getX() == z.sampler.getX());
-    REQUIRE (z.bpmPanel.getRight() == z.sampler.getRight());
-    REQUIRE (z.stemsPanel.getBottom() == z.sampler.getY());
+    REQUIRE (z.padsA.getX() == z.deckA.getX());
+    REQUIRE (z.padsA.getWidth() == z.deckA.getWidth());
+    REQUIRE (z.padsB.getRight() == z.deckB.getRight());
+    REQUIRE (z.effects.getX() == z.mixer.getX());
+    REQUIRE (z.padsA.getY() == z.deckA.getBottom());
+    REQUIRE (z.library.getRight() == z.side.getX());
+    REQUIRE (z.side.getRight() == 1440);
+    REQUIRE (z.overview.getBottom() == z.deckA.getY());   // waveforms en haut
 }

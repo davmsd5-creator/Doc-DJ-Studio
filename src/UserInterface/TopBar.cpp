@@ -38,7 +38,7 @@ namespace docdj
         }
 
         // « Library », « MIDI » et « Settings » sont de vrais boutons, dessinés comme les onglets.
-        for (auto* button : { &libraryButton, &midiButton })
+        for (auto* button : { &libraryButton, &midiButton, &keysButton })
         {
             button->setColour (juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
             button->setColour (juce::ComboBox::outlineColourId, juce::Colours::transparentBlack);
@@ -52,6 +52,9 @@ namespace docdj
         midiButton.setButtonText ("MIDI");
         midiButton.setTooltip (fr ("Contrôleurs MIDI : DDJ-FLX10, MIDI Learn"));
         midiButton.onClick = [this] { if (onMidiClicked) onMidiClicked(); };
+        keysButton.setButtonText (fr ("Clavier"));
+        keysButton.setTooltip (fr ("Raccourcis clavier (Q = CUE 1 du Deck A par défaut)"));
+        keysButton.onClick = [this] { if (onKeysClicked) onKeysClicked(); };
 
         settingsButton.setButtonText ("Settings");
         settingsButton.setTooltip (fr ("Réglages audio : sortie, fréquence, tampon, son de test"));
@@ -132,6 +135,7 @@ namespace docdj
         // Hauteur 24 : le texte du bouton a la même taille que celui des onglets.
         libraryButton.setBounds (r.removeFromLeft (96).withSizeKeepingCentre (88, 24));
         midiButton.setBounds (r.removeFromLeft (96).withSizeKeepingCentre (88, 24));
+        keysButton.setBounds (r.removeFromLeft (96).withSizeKeepingCentre (88, 24));
         settingsButton.setBounds (r.removeFromLeft (96).withSizeKeepingCentre (88, 24));
     }
 

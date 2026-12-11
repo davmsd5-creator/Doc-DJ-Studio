@@ -14,7 +14,10 @@
 #include "UserInterface/LibraryComponent.h"
 #include "UserInterface/StemsPanel.h"
 #include "UserInterface/EffectsPanel.h"
-#include "UserInterface/SamplerPanel.h"
+#include "UserInterface/KeyboardShortcuts.h"
+#include "UserInterface/PerformancePanel.h"
+#include "UserInterface/SampleBankPanel.h"
+#include "UserInterface/SidePanel.h"
 #include "UserInterface/DeckComponent.h"
 #include "UserInterface/WaveformView.h"
 #include "UserInterface/MixerComponent.h"
@@ -24,13 +27,12 @@
 
 namespace docdj
 {
-    /** Écran principal, organisé comme la maquette de référence.
-
-        Les zones encore vides sont des panneaux « À venir » : la mise en page
-        est en place, les fonctions arrivent étape par étape.
-    */
+    /** Écran principal (version 1.1) : waveforms, decks et mixer, zones de pads et effets,
+        explorateur et bibliothèque, banque de samples. Il reçoit aussi les raccourcis clavier et
+        garde les réglages de la séance (effets, decks, horloge, sampler) d'un lancement à l'autre. */
     class MainComponent final : public juce::Component,
-                                  public juce::DragAndDropContainer
+                                  public juce::DragAndDropContainer,
+                                  private juce::Timer
     {
     public:
         explicit MainComponent (AppServices& services);
@@ -38,27 +40,45 @@ namespace docdj
 
         void paint (juce::Graphics&) override;
         void resized() override;
+        bool keyPressed (const juce::KeyPress& key) override;
+        bool keyStateChanged (bool isKeyDown) override;
 
     private:
+        void timerCallback() override;
         void showAboutWindow();
         void showAudioSettingsWindow();
         void closeAudioSettingsWindow();
+        void showDialog (juce::Component* content, const juce::String& title, bool resizable);
+        void loadSession();
+        juce::String sessionSnapshot() const;
 
+        AppServices& services;
         AudioEngine& engine;
+        KeyboardShortcuts shortcuts;
+
         TopBar topBar;
         juce::Component overview;
         ScrollingWaveform waveformA, waveformB;
         DeckComponent deckA;
         MixerComponent mixer;
         DeckComponent deckB;
+        PerformancePanel padsA, padsB;
+        EffectsPanel effects;
         LibraryComponent library;
         bool libraryExpanded = false;
-        BpmPanel bpmPanel;
+        SampleBankPanel sampleBank;
         StemsPanel stemsPanel;
-        EffectsPanel effects;
-        SamplerPanel sampler;
+        BpmPanel bpmPanel;
+        SidePanel side;
         StatusBar statusBar;
         juce::TooltipWindow tooltipWindow { this, 600 };
+
+        struct HeldKey
+        {
+            int keyCode, action;
+        };
+        std::vector<HeldKey> heldKeys;   // touches enfoncées : pas de répétition automatique
+        juce::String savedSession;
 
         // Détruite avant le moteur audio, puisque l'écran principal l'est aussi.
         std::unique_ptr<AudioSettingsWindow> audioSettingsWindow;

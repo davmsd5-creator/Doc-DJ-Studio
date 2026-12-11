@@ -24,7 +24,8 @@ target_sources(DocDJTests PRIVATE
     unit/StemsTests.cpp
     unit/EffectsTests.cpp
     unit/MidiTests.cpp
-    unit/StabilityTests.cpp)
+    unit/StabilityTests.cpp
+    unit/V11Tests.cpp)
 
 # Fichiers audio de test (petits, generes pour l'occasion : voir data/README.md).
 target_compile_definitions(DocDJTests PRIVATE

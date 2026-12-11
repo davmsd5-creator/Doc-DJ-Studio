@@ -111,6 +111,12 @@ namespace docdj
         /** Effets (2 unités) et sampler. */
         static constexpr int numFxUnits = 2;
         FxParameters& getFxParameters (int unit) noexcept    { return fxParameters[(size_t) juce::jlimit (0, numFxUnits - 1, unit)]; }
+        /** Effets des pads (STEMS et STEMS+FX) : 4 emplacements par deck, chacun sur une source du deck. */
+        static constexpr int numPadFx = 4;
+        FxParameters& getPadFxParameters (int deck, int slot) noexcept
+        {
+            return padFxParameters[(size_t) juce::jlimit (0, kMaxDecks - 1, deck)][(size_t) juce::jlimit (0, numPadFx - 1, slot)];
+        }
         SamplerParameters& getSamplerParameters() noexcept   { return samplerParameters; }
         bool isSamplePlaying (int slot) const noexcept       { return samplePlaying[(size_t) juce::jlimit (0, SamplerBank::numSlots - 1, slot)].load (std::memory_order_relaxed); }
         const ClockFeedback& getClockFeedback() const noexcept { return clockFeedback; }
@@ -119,6 +125,7 @@ namespace docdj
         void handle (const AudioCommand& command) noexcept;
         void applyDeckControls (int deck, ClockSource source) noexcept;
         void publishFeedback() noexcept;
+        void processDeckEffects (int deck, int blockSize) noexcept;
 
         SpscQueue<AudioCommand, commandQueueSize> commands;
         juce::SpinLock postLock;
@@ -140,6 +147,9 @@ namespace docdj
 
         std::array<BeatFx, numFxUnits> fx;
         std::array<FxParameters, numFxUnits> fxParameters;
+        std::array<std::array<BeatFx, numPadFx>, kMaxDecks> padFx;
+        std::array<std::array<FxParameters, numPadFx>, kMaxDecks> padFxParameters;
+        juce::AudioBuffer<float> vocalBuffers;  // voix à part : 2 canaux par deck
         SamplerBank sampler;
         SamplerParameters samplerParameters;
         std::array<std::atomic<bool>, SamplerBank::numSlots> samplePlaying {};

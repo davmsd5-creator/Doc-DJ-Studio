@@ -46,24 +46,41 @@ namespace docdj
 
     void SamplerBank::render (float* left, float* right, int numSamples, float volume) noexcept
     {
+        std::array<float, numSlots> gains;
+        gains.fill (1.0f);
+        render (left, right, numSamples, volume, gains, {});
+    }
+
+    void SamplerBank::render (float* left, float* right, int numSamples, float volume,
+                              const std::array<float, numSlots>& gains, const std::array<double, numSlots>& tempos) noexcept
+    {
         juce::FloatVectorOperations::clear (left, numSamples);
         juce::FloatVectorOperations::clear (right, numSamples);
-        const auto level = volume * volume;   // courbe carrée, comme les faders
+        const auto master = volume * volume;   // courbe carrée, comme les faders
 
-        for (auto& s : slots)
+        for (size_t index = 0; index < slots.size(); ++index)
         {
+            auto& s = slots[index];
             if (s.sound == nullptr || (! s.playing && s.fadeOut <= 0.0f))
                 continue;
             const auto& audio = s.sound->audio;
             const auto length = audio.getNumSamples();
             const auto* l = audio.getReadPointer (0);
             const auto* r = audio.getReadPointer (audio.getNumChannels() > 1 ? 1 : 0);
+            const auto g = juce::jlimit (0.0f, 1.0f, gains[index]);
+            const auto level = master * g * g;
+
+            // Synchro : petite correction de vitesse vers le tempo suivi (le son est déjà étiré
+            // au bon tempo à quelques dixièmes de % près par le service des samples).
+            auto increment = s.increment;
+            if (tempos[index] > 0.0 && s.sound->bpm > 0.0)
+                increment *= juce::jlimit (0.5, 2.0, tempos[index] / s.sound->bpm);
 
             auto read = [&] (double where, float& outL, float& outR)
             {
                 const auto i = (int) where;
                 const auto frac = (float) (where - i);
-                if (i + 1 >= length)
+                if (i < 0 || i + 1 >= length)
                 {
                     outL = outR = 0.0f;
                     return;
@@ -80,7 +97,7 @@ namespace docdj
                     read (s.fadePosition, a, b);
                     left[i] += a * s.fadeOut * level;
                     right[i] += b * s.fadeOut * level;
-                    s.fadePosition += s.increment;
+                    s.fadePosition += increment;
                     s.fadeOut = juce::jmax (0.0f, s.fadeOut - step);
                 }
                 if (s.playing)
@@ -89,7 +106,7 @@ namespace docdj
                     read (s.position, a, b);
                     left[i] += a * s.gain * level;
                     right[i] += b * s.gain * level;
-                    s.position += s.increment;
+                    s.position += increment;
                     if (s.position >= length - 1)
                         s.playing = false;
                 }

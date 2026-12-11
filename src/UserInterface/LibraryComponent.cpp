@@ -4,6 +4,8 @@
 
 #include "UserInterface/LibraryComponent.h"
 
+#include <algorithm>
+
 #include "AudioEngine/AudioEngine.h"
 #include "Core/Text.h"
 #include "DeckManager/DeckManager.h"
@@ -19,70 +21,138 @@ namespace docdj
     }
 
     /** La liste des sources, à gauche : tous les morceaux, historique, puis les playlists. */
-    class LibraryComponent::Sources final : public juce::ListBoxModel
+    /** Un élément de l'explorateur : titre de groupe, source de la bibliothèque, playlist ou dossier. */
+    class LibraryComponent::ExplorerItem final : public juce::TreeViewItem
     {
     public:
-        explicit Sources (LibraryComponent& o) : owner (o) {}
+        enum Kind { root, header, allTracks, history, playlist, folder };
 
-        int getNumRows() override { return 2 + (int) owner.playlists.size(); }
+        ExplorerItem (LibraryComponent& o, Kind k, juce::String text, juce::int64 playlistId = 0, juce::File dir = {})
+            : owner (o), kind (k), label (std::move (text)), id (playlistId), file (std::move (dir)) {}
 
-        void paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected) override
+        Kind kind;
+        juce::int64 getId() const noexcept { return id; }
+
+        bool mightContainSubItems() override
         {
-            if (selected)
-                g.fillAll (theme::accent.withAlpha (0.25f));
-            g.setColour (row < 2 ? theme::textPrimary : theme::textSecondary.brighter (0.3f));
-            g.setFont (juce::FontOptions (13.0f, row < 2 ? juce::Font::bold : juce::Font::plain));
-            juce::String text = row == 0 ? fr ("Tous les morceaux") : row == 1 ? fr ("Historique")
-                                         : juce::String::fromUTF8 ("♪ ") + owner.playlists[(size_t) row - 2].name
-                                               + " (" + juce::String (owner.playlists[(size_t) row - 2].count) + ")";
-            g.drawText (text, 8, 0, width - 10, height, juce::Justification::centredLeft, true);
-        }
-
-        void selectedRowsChanged (int row) override
-        {
-            if (row < 0)
-                return;
-            owner.query.source = row == 0 ? LibraryQuery::Source::all : row == 1 ? LibraryQuery::Source::history
-                                                                                 : LibraryQuery::Source::playlist;
-            owner.query.playlistId = row >= 2 ? owner.playlists[(size_t) row - 2].id : 0;
-            owner.refresh();
-        }
-
-        void listBoxItemClicked (int row, const juce::MouseEvent& e) override
-        {
-            if (row < 2 || ! e.mods.isPopupMenu() || owner.library == nullptr)
-                return;
-            const auto playlist = owner.playlists[(size_t) row - 2];
-            juce::PopupMenu menu;
-            menu.addItem (1, fr ("Renommer…"));
-            menu.addItem (2, fr ("Supprimer la playlist"));
-            menu.showMenuAsync ({}, [this, playlist] (int choice)
+            if (kind == root || kind == header)
+                return true;
+            if (kind != folder)
+                return false;
+            if (! checked)
             {
-                if (choice == 2)
-                    owner.library->deletePlaylist (playlist.id);
-                else if (choice == 1)
-                {
-                    auto* w = new juce::AlertWindow (fr ("Renommer la playlist"), {}, juce::MessageBoxIconType::NoIcon);
-                    w->addTextEditor ("name", playlist.name);
-                    w->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey));
-                    w->addButton (fr ("Annuler"), 0, juce::KeyPress (juce::KeyPress::escapeKey));
-                    w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w, id = playlist.id] (int r)
+                checked = true;
+                hasChildren = false;
+                for (const auto& entry : juce::RangedDirectoryIterator (file, false, "*", juce::File::findDirectories))
+                    if (! entry.isHidden())
                     {
-                        if (r == 1 && w->getTextEditorContents ("name").trim().isNotEmpty())
-                            owner.library->renamePlaylist (id, w->getTextEditorContents ("name").trim());
-                    }), true);
-                }
-            });
+                        hasChildren = true;
+                        break;
+                    }
+            }
+            return hasChildren;
         }
 
-        juce::var getDragSourceDescription (const juce::SparseSet<int>&) override { return {}; }
+        bool canBeSelected() const override { return kind != root && kind != header; }
+        juce::String getUniqueName() const override { return juce::String ((int) kind) + "|" + label + "|" + juce::String (id) + "|" + file.getFullPathName(); }
+        int getItemHeight() const override { return kind == header ? 24 : 21; }
+
+        void paintItem (juce::Graphics& g, int width, int height) override
+        {
+            if (isSelected())
+                g.fillAll (theme::accent.withAlpha (0.25f));
+            if (kind == header)
+            {
+                g.setColour (theme::textSecondary);
+                g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+            }
+            else
+            {
+                g.setColour (kind == folder || kind == playlist ? theme::textSecondary.brighter (0.4f) : theme::textPrimary);
+                g.setFont (juce::FontOptions (12.5f, kind == allTracks || kind == history ? juce::Font::bold : juce::Font::plain));
+            }
+            const juce::String icon = kind == playlist ? juce::String::fromUTF8 ("♪ ") : juce::String();
+            g.drawText (icon + label, 4, 0, width - 6, height, juce::Justification::centredLeft, true);
+        }
+
+        void itemOpennessChanged (bool isNowOpen) override
+        {
+            if (kind != folder || ! isNowOpen || getNumSubItems() > 0)
+                return;
+            juce::Array<juce::File> dirs;
+            for (const auto& entry : juce::RangedDirectoryIterator (file, false, "*", juce::File::findDirectories))
+                if (! entry.isHidden())
+                    dirs.add (entry.getFile());
+            dirs.sort();
+            for (const auto& d : dirs)
+                addSubItem (new ExplorerItem (owner, folder, d.getFileName(), 0, d));
+        }
+
+        void itemSelectionChanged (bool isNowSelected) override
+        {
+            if (! isNowSelected)
+                return;
+            switch (kind)
+            {
+                case allTracks: owner.showLibrarySource (LibraryQuery::Source::all, 0); break;
+                case history:   owner.showLibrarySource (LibraryQuery::Source::history, 0); break;
+                case playlist:  owner.showLibrarySource (LibraryQuery::Source::playlist, id); break;
+                case folder:    owner.showFolder (file); break;
+                default: break;
+            }
+        }
+
+        void itemClicked (const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu())
+                return;
+            if (kind == folder && owner.services.scanner != nullptr)
+            {
+                juce::PopupMenu menu;
+                menu.addItem (fr ("Importer ce dossier dans la bibliothèque"), [this] { owner.services.scanner->scan ({ file }); });
+                menu.addItem (fr ("Montrer dans le Finder"), [this] { file.revealToUser(); });
+                menu.showMenuAsync ({});
+            }
+            else if (kind == playlist && owner.library != nullptr)
+            {
+                juce::PopupMenu menu;
+                menu.addItem (1, fr ("Renommer…"));
+                menu.addItem (2, fr ("Supprimer la playlist"));
+                menu.showMenuAsync ({}, [this, playlistId = id, name = label] (int choice)
+                {
+                    if (choice == 2)
+                        owner.library->deletePlaylist (playlistId);
+                    else if (choice == 1)
+                    {
+                        auto* w = new juce::AlertWindow (fr ("Renommer la playlist"), {}, juce::MessageBoxIconType::NoIcon);
+                        w->addTextEditor ("name", name.upToLastOccurrenceOf (" (", false, false));
+                        w->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey));
+                        w->addButton (fr ("Annuler"), 0, juce::KeyPress (juce::KeyPress::escapeKey));
+                        w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w, playlistId] (int r)
+                        {
+                            if (r == 1 && w->getTextEditorContents ("name").trim().isNotEmpty())
+                                owner.library->renamePlaylist (playlistId, w->getTextEditorContents ("name").trim());
+                        }), true);
+                    }
+                });
+            }
+        }
+
+        juce::var getDragSourceDescription() override
+        {
+            return kind == folder ? juce::var ("folder:" + file.getFullPathName()) : juce::var();
+        }
 
     private:
         LibraryComponent& owner;
+        juce::String label;
+        juce::int64 id;
+        juce::File file;
+        bool checked = false, hasChildren = false;
     };
 
     LibraryComponent::LibraryComponent (AppServices& appServices)
-        : services (appServices), library (appServices.library), sources (std::make_unique<Sources> (*this))
+        : services (appServices), library (appServices.library)
     {
         auto& header = table.getHeader();
         const auto flags = juce::TableHeaderComponent::defaultFlags;
@@ -100,10 +170,43 @@ namespace docdj
         table.setMultipleSelectionEnabled (true);
         addAndMakeVisible (table);
 
-        sourceList = std::make_unique<juce::ListBox> ("sources", sources.get());
-        sourceList->setColour (juce::ListBox::backgroundColourId, theme::panel);
-        sourceList->setRowHeight (22);
-        addAndMakeVisible (*sourceList);
+        // Explorateur : la bibliothèque, puis les dossiers de l'ordinateur.
+        explorerRoot = std::make_unique<ExplorerItem> (*this, ExplorerItem::root, "root");
+        auto* libraryHeader = new ExplorerItem (*this, ExplorerItem::header, fr ("BIBLIOTHÈQUE"));
+        auto* allItem = new ExplorerItem (*this, ExplorerItem::allTracks, fr ("Tous les morceaux"));
+        libraryHeader->addSubItem (allItem);
+        libraryHeader->addSubItem (new ExplorerItem (*this, ExplorerItem::history, fr ("Historique")));
+        explorerRoot->addSubItem (libraryHeader);
+        playlistsItem = new ExplorerItem (*this, ExplorerItem::header, "PLAYLISTS");
+        explorerRoot->addSubItem (playlistsItem);
+        auto* computer = new ExplorerItem (*this, ExplorerItem::header, fr ("ORDINATEUR"));
+        const std::pair<juce::File::SpecialLocationType, const char*> places[] = {
+            { juce::File::userMusicDirectory, "Musique" }, { juce::File::userDesktopDirectory, "Bureau" },
+            { juce::File::userDocumentsDirectory, "Documents" }, { juce::File::userHomeDirectory, "Dossier personnel" } };
+        for (const auto& [where, name] : places)
+            if (const auto dir = juce::File::getSpecialLocation (where); dir.isDirectory())
+                computer->addSubItem (new ExplorerItem (*this, ExplorerItem::folder, fr (name), 0, dir));
+        if (const auto downloads = juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("Downloads"); downloads.isDirectory())
+            computer->addSubItem (new ExplorerItem (*this, ExplorerItem::folder, fr ("Téléchargements"), 0, downloads), 1);
+       #if JUCE_MAC
+        if (const juce::File volumes ("/Volumes"); volumes.isDirectory())
+            computer->addSubItem (new ExplorerItem (*this, ExplorerItem::folder, fr ("Disques (Volumes)"), 0, volumes));
+       #else
+        juce::Array<juce::File> roots;
+        juce::File::findFileSystemRoots (roots);
+        for (const auto& r : roots)
+            computer->addSubItem (new ExplorerItem (*this, ExplorerItem::folder, r.getFullPathName(), 0, r));
+       #endif
+        explorerRoot->addSubItem (computer);
+        explorer.setRootItem (explorerRoot.get());
+        explorer.setRootItemVisible (false);
+        explorer.setDefaultOpenness (false);
+        explorer.setColour (juce::TreeView::backgroundColourId, theme::panel);
+        explorer.setIndentSize (14);
+        libraryHeader->setOpen (true);
+        playlistsItem->setOpen (true);
+        computer->setOpen (true);
+        addAndMakeVisible (explorer);
 
         search.setTextToShowWhenEmpty (fr ("Rechercher (titre, artiste, genre, tonalité…)"), theme::textSecondary);
         search.setColour (juce::TextEditor::backgroundColourId, theme::background);
@@ -142,27 +245,103 @@ namespace docdj
 
         if (library != nullptr)
             library->addChangeListener (this);
-        sourceList->selectRow (0);
         refresh();
+        allItem->setSelected (true, true);
         startTimer (500);
     }
 
     LibraryComponent::~LibraryComponent()
     {
+        explorer.setRootItem (nullptr);
         if (library != nullptr)
             library->removeChangeListener (this);
     }
 
     void LibraryComponent::refresh()
     {
-        if (library == nullptr)
-            return;
         query.search = search.getText();
-        rows = library->query (query);
-        playlists = library->getPlaylists();
-        sourceList->updateContent();
+        if (folderMode)
+        {
+            // Dossier de l'ordinateur : ses fichiers audio, avec les infos de la bibliothèque s'il y est.
+            rows.clear();
+            const auto words = juce::StringArray::fromTokens (query.search.toLowerCase(), true);
+            for (const auto& entry : juce::RangedDirectoryIterator (currentFolder, false, "*", juce::File::findFiles))
+            {
+                const auto f = entry.getFile();
+                if (entry.isHidden() || ! juce::String ("wav;aif;aiff;mp3;flac;ogg;m4a;mp4;aac;wma").containsIgnoreCase (f.getFileExtension().trimCharactersAtStart (".")))
+                    continue;
+                TrackRecord record;
+                if (library != nullptr)
+                    if (auto known = library->getTrack (f))
+                        record = *known;
+                if (record.path.isEmpty())
+                {
+                    record.path = f.getFullPathName();
+                    record.title = f.getFileNameWithoutExtension();
+                }
+                const auto text = (record.title + " " + record.artist + " " + record.genre + " " + record.key).toLowerCase();
+                bool match = true;
+                for (const auto& w : words)
+                    match = match && text.contains (w);
+                if (match)
+                    rows.push_back (std::move (record));
+            }
+            const auto column = query.sortColumn;
+            const auto ascending = query.ascending;
+            std::stable_sort (rows.begin(), rows.end(), [column, ascending] (const TrackRecord& x, const TrackRecord& y)
+            {
+                int c = 0;
+                if (column == "artist")        c = x.artist.compareNatural (y.artist);
+                else if (column == "bpm")      c = x.bpm < y.bpm ? -1 : (x.bpm > y.bpm ? 1 : 0);
+                else if (column == "key")      c = x.key.compareNatural (y.key);
+                else if (column == "duration") c = x.duration < y.duration ? -1 : (x.duration > y.duration ? 1 : 0);
+                else if (column == "genre")    c = x.genre.compareNatural (y.genre);
+                else                           c = x.title.compareNatural (y.title);
+                return ascending ? c < 0 : c > 0;
+            });
+        }
+        else if (library != nullptr)
+            rows = library->query (query);
+        rebuildPlaylists();
         table.updateContent();
         repaint();
+    }
+
+    void LibraryComponent::rebuildPlaylists()
+    {
+        if (library == nullptr || playlistsItem == nullptr)
+            return;
+        const auto fresh = library->getPlaylists();
+        bool same = fresh.size() == playlists.size() && playlistsItem->getNumSubItems() == (int) fresh.size();
+        for (size_t i = 0; same && i < fresh.size(); ++i)
+            same = fresh[i].id == playlists[i].id && fresh[i].name == playlists[i].name && fresh[i].count == playlists[i].count;
+        playlists = fresh;
+        if (same)
+            return;
+        const auto selectedId = ! folderMode && query.source == LibraryQuery::Source::playlist ? query.playlistId : (juce::int64) -1;
+        playlistsItem->clearSubItems();
+        for (const auto& p : playlists)
+        {
+            auto* item = new ExplorerItem (*this, ExplorerItem::playlist, p.name + " (" + juce::String (p.count) + ")", p.id);
+            playlistsItem->addSubItem (item);
+            if (p.id == selectedId)
+                item->setSelected (true, true, juce::dontSendNotification);
+        }
+    }
+
+    void LibraryComponent::showFolder (const juce::File& folder)
+    {
+        folderMode = true;
+        currentFolder = folder;
+        refresh();
+    }
+
+    void LibraryComponent::showLibrarySource (LibraryQuery::Source source, juce::int64 playlistId)
+    {
+        folderMode = false;
+        query.source = source;
+        query.playlistId = playlistId;
+        refresh();
     }
 
     void LibraryComponent::changeListenerCallback (juce::ChangeBroadcaster*)
@@ -219,7 +398,7 @@ namespace docdj
         search.setBounds (top);
         area.removeFromTop (4);
 
-        sourceList->setBounds (area.removeFromLeft (juce::jlimit (120, 200, area.getWidth() / 6)));
+        explorer.setBounds (area.removeFromLeft (juce::jlimit (150, 260, area.getWidth() / 4)));
         area.removeFromLeft (4);
         table.setBounds (area);
     }
@@ -326,7 +505,8 @@ namespace docdj
         if (! table.isRowSelected (row))
             table.selectRow (row);
         const auto track = rows[(size_t) row];
-        const auto ids = selectedIds();
+        auto ids = selectedIds();
+        ids.erase (std::remove (ids.begin(), ids.end(), (juce::int64) 0), ids.end());   // fichiers hors bibliothèque
 
         juce::PopupMenu menu, toPlaylist;
         menu.addItem (1, fr ("Charger sur le Deck A"));
@@ -334,13 +514,15 @@ namespace docdj
         menu.addSeparator();
         for (size_t i = 0; i < playlists.size(); ++i)
             toPlaylist.addItem (100 + (int) i, playlists[i].name);
-        menu.addSubMenu (fr ("Ajouter à la playlist"), toPlaylist, ! playlists.empty());
-        if (query.source == LibraryQuery::Source::playlist)
+        menu.addSubMenu (fr ("Ajouter à la playlist"), toPlaylist, ! playlists.empty() && ! ids.empty());
+        if (folderMode)
+            menu.addItem (7, fr ("Ajouter à la bibliothèque"), services.scanner != nullptr);
+        if (! folderMode && query.source == LibraryQuery::Source::playlist)
             menu.addItem (3, fr ("Retirer de cette playlist"));
         menu.addItem (4, fr ("Analyser (BPM, grille, tonalité)"), services.analysis != nullptr);
         menu.addItem (5, fr ("Montrer le fichier"));
         menu.addSeparator();
-        menu.addItem (6, fr ("Retirer de la bibliothèque (le fichier reste sur le disque)"));
+        menu.addItem (6, fr ("Retirer de la bibliothèque (le fichier reste sur le disque)"), ! ids.empty());
 
         menu.showMenuAsync ({}, [this, track, ids] (int choice)
         {
@@ -361,6 +543,14 @@ namespace docdj
                 track.getFile().revealToUser();
             else if (choice == 6)
                 library->removeTracks (ids);
+            else if (choice == 7)
+            {
+                juce::Array<juce::File> files;
+                for (int i = 0; i < (int) rows.size(); ++i)
+                    if (table.isRowSelected (i))
+                        files.add (rows[(size_t) i].getFile());
+                services.scanner->scan (files);
+            }
             else if (choice >= 100 && choice - 100 < (int) playlists.size())
                 library->addToPlaylist (playlists[(size_t) choice - 100].id, ids);
         });

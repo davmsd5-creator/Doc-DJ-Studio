@@ -13,9 +13,10 @@
 
 namespace docdj
 {
-    /** La bibliothèque à l'écran : sources (tous les morceaux, historique, playlists), recherche,
-        tableau triable, import de dossiers (bouton ou glisser-déposer), chargement sur un deck
-        (double-clic, menu ou glisser vers le deck), playlists et analyse. */
+    /** La bibliothèque à l'écran : à gauche l'explorateur (bibliothèque : tous les morceaux, historique,
+        playlists ; ordinateur : dossiers du Mac, disques externes), au centre le tableau triable avec
+        recherche. Import de dossiers (bouton, menu ou glisser-déposer), chargement sur un deck
+        (double-clic, menu ou glisser vers le deck), glisser vers les pads SAMPLER, playlists, analyse. */
     class LibraryComponent final : public juce::Component,
                                    public juce::FileDragAndDropTarget,
                                    private juce::TableListBoxModel,
@@ -42,7 +43,8 @@ namespace docdj
         void filesDropped (const juce::StringArray& files, int, int) override;
 
     private:
-        class Sources;
+        class ExplorerItem;
+        friend class ExplorerItem;
 
         // TableListBoxModel
         int getNumRows() override { return (int) rows.size(); }
@@ -57,6 +59,9 @@ namespace docdj
         void timerCallback() override;
 
         void refresh();
+        void rebuildPlaylists();
+        void showFolder (const juce::File& folder);
+        void showLibrarySource (LibraryQuery::Source source, juce::int64 playlistId);
         void importFolders();
         void showTrackMenu (int row);
         void loadOnFreeDeck (const TrackRecord& track);
@@ -68,8 +73,11 @@ namespace docdj
         std::vector<TrackRecord> rows;
         std::vector<PlaylistInfo> playlists;
 
-        std::unique_ptr<Sources> sources;
-        std::unique_ptr<juce::ListBox> sourceList;
+        juce::TreeView explorer;
+        std::unique_ptr<ExplorerItem> explorerRoot;
+        ExplorerItem* playlistsItem = nullptr;
+        bool folderMode = false;
+        juce::File currentFolder;
         juce::TableListBox table { {}, this };
         juce::TextEditor search;
         juce::TextButton importButton, newPlaylistButton, expandButton;

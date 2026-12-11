@@ -171,14 +171,25 @@ namespace docdj
 
             const char* names[] = { "TRIM", "HI", "MID", "LOW", "FILTER" };
             juce::Slider* knobs[] = { &controls.trim, &controls.high, &controls.mid, &controls.low, &controls.filter };
-            const auto rowHeight = column.getHeight() / 5;
 
+            // Assez de hauteur : un bouton par rangée ; sinon deux par rangée (TRIM HI / MID LOW / FILTER).
+            const bool single = column.getHeight() / 5 >= 40;
+            const auto numRows = single ? 5 : 3;
+            const auto rowHeight = column.getHeight() / numRows;
             for (int i = 0; i < 5; ++i)
             {
-                auto row = column.removeFromTop (rowHeight);
-                labels.push_back ({ row.removeFromBottom (11), names[i] });
-                const auto size = juce::jmin (row.getWidth(), row.getHeight());
-                knobs[i]->setBounds (row.withSizeKeepingCentre (size, size));
+                juce::Rectangle<int> cell;
+                if (single)
+                    cell = column.withHeight (rowHeight).withY (column.getY() + i * rowHeight);
+                else
+                {
+                    const auto row = i / 2;
+                    const auto half = column.getWidth() / 2;
+                    cell = { column.getX() + (i == 4 ? half / 2 : (i % 2) * half), column.getY() + row * rowHeight, half, rowHeight };
+                }
+                labels.push_back ({ cell.removeFromBottom (11), names[i] });
+                const auto size = juce::jmin (cell.getWidth(), cell.getHeight());
+                knobs[i]->setBounds (cell.withSizeKeepingCentre (size, size));
             }
         };
 

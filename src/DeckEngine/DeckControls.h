@@ -27,6 +27,8 @@ namespace docdj
         std::array<std::atomic<float>, numStems> stemLevel { 1.0f, 1.0f, 1.0f, 1.0f };   // 0 à 1
         std::array<std::atomic<bool>, numStems> stemMute {};
         std::array<std::atomic<bool>, numStems> stemSolo {};
+        std::atomic<bool> kickMute { false };     // parties de la batterie (pads KICK et HI-HAT)
+        std::atomic<bool> hihatMute { false };
 
         /** Ajoute des tours de jog (interface ou MIDI, plusieurs écrivains possibles). */
         void addJogTurns (double turns) noexcept

@@ -22,6 +22,22 @@ namespace docdj
         std::atomic<float> depth { 0.5f };   // dosage, de 0 à 1
         std::atomic<float> beats { 0.5f };   // durée en temps : 1/8 à 8
         std::atomic<int> deck { 0 };         // voie traitée : 0 = Deck A, 1 = Deck B
+        /** Source dans le deck : tout le deck, la voix seule ou l'instrumental seul (avec les stems). */
+        enum Source { ensemble = 0, vocal, instrumental, numSources };
+        std::atomic<int> source { ensemble };
+
+        /** Nom court, pour les petits boutons. */
+        static const char* getShortName (int type) noexcept
+        {
+            static const char* names[] = { "ECHO", "VERB", "FLNG", "PHSR", "ROLL", "CRSH" };
+            return names[juce::jlimit (0, numTypes - 1, type)];
+        }
+
+        static const char* getSourceName (int source) noexcept
+        {
+            static const char* names[] = { "ENSEMBLE", "VOCAL", "INSTRU" };
+            return names[juce::jlimit (0, numSources - 1, source)];
+        }
 
         static const char* getName (int type) noexcept
         {

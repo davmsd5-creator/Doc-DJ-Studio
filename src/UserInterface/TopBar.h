@@ -28,6 +28,7 @@ namespace docdj
         std::function<void()> onSettingsClicked;
         std::function<void()> onLibraryClicked;
         std::function<void()> onMidiClicked;
+        std::function<void()> onKeysClicked;
 
         void paint (juce::Graphics&) override;
         void resized() override;
@@ -40,7 +41,7 @@ namespace docdj
         void updateClock();
 
         juce::OwnedArray<juce::Label> tabs;
-        juce::TextButton settingsButton, libraryButton, midiButton;
+        juce::TextButton settingsButton, libraryButton, midiButton, keysButton;
         juce::Label clock;
         juce::TextButton aboutButton;
         juce::Rectangle<int> logoArea;

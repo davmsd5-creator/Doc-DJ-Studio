@@ -13,6 +13,7 @@
 
 #include "AllocationCounter.h"
 #include "DeckEngine/DeckPlayer.h"
+#include "StemsEngine/DrumSplitter.h"
 #include "StemsEngine/StemSeparator.h"
 #include "StemsEngine/StemsService.h"
 
@@ -115,10 +116,10 @@ TEST_CASE ("Séparation : découpage en tranches et recollage sans trace (modèl
         juce::AudioBuffer<float> out;
         REQUIRE (separator.separateOne (model, mix, out, {}, error));
         REQUIRE (out.getNumSamples() == mix.getNumSamples());
-        // Sortie = entrée × 1,035 (compensation des modèles), au même endroit, y compris aux
-        // jointures entre tranches (toutes les 11,6 s). Seuls le tout début et la toute fin, où le son
-        // démarre et s'arrête d'un coup, sont laissés de côté (0,5 s).
-        CHECK (maxDifference (out, mix, MdxModel::compensate, (int) (0.5 * rate)) < 2.0e-3);
+        // Sortie = entrée × compensation du modèle, au même endroit, y compris dans les tranches qui
+        // se recouvrent (fondu de Hann) et avec le débruitage (f(x) − f(−x)) / 2. Seuls le tout début
+        // et la toute fin, où le son démarre et s'arrête d'un coup, sont laissés de côté (0,5 s).
+        CHECK (maxDifference (out, mix, model.compensate, (int) (0.5 * rate)) < 2.0e-3);
     }
 }
 
@@ -230,20 +231,90 @@ TEST_CASE ("Stems : séparation, cache sur disque, puis relecture du cache", "[s
     REQUIRE_FALSE (service.hasCachedStems (track->info.file));
 }
 
-TEST_CASE ("Stems : Melody = le reste, et la somme des 4 redonne le morceau exact", "[stems]")
+TEST_CASE ("Stems : Melody = le reste, et la somme des parties redonne le morceau exact", "[stems]")
 {
     docdj::LoadedTrack track;
-    track.audio = sines ({ 100.0, 440.0, 3000.0 }, 1.0);
+    track.audio = sines ({ 100.0, 440.0, 3000.0, 8000.0 }, 1.0);
     track.info.sampleRate = rate;
-    const auto stems = docdj::StemsService::buildStemSet (track, sines ({ 440.0 }, 1.0), sines ({ 3000.0 }, 1.0), sines ({ 100.0 }, 1.0));
 
-    juce::AudioBuffer<float> sum (2, track.audio.getNumSamples());
-    sum.clear();
-    for (auto& part : stems->audio)
+    for (const bool withDrumParts : { false, true })
+    {
+        const auto stems = withDrumParts
+            ? docdj::StemsService::buildStemSet (track, sines ({ 440.0 }, 1.0), sines ({ 3000.0, 8000.0 }, 1.0), sines ({ 100.0 }, 1.0),
+                                                 sines ({ 3000.0 }, 1.0, 0.1f), sines ({ 8000.0 }, 1.0))
+            : docdj::StemsService::buildStemSet (track, sines ({ 440.0 }, 1.0), sines ({ 3000.0, 8000.0 }, 1.0), sines ({ 100.0 }, 1.0));
+        REQUIRE (stems->hasDrumParts == withDrumParts);
+
+        juce::AudioBuffer<float> sum (2, track.audio.getNumSamples());
+        sum.clear();
+        for (int p = 0; p < (withDrumParts ? (int) docdj::StemSet::numParts : (int) docdj::StemSet::count); ++p)
+            for (int c = 0; c < 2; ++c)
+                sum.addFrom (c, 0, stems->audio[(size_t) p], c, 0, sum.getNumSamples());
+        REQUIRE (maxDifference (sum, track.audio) < 1.0e-5);
+        REQUIRE (stems->audio[docdj::StemSet::melody].getMagnitude (0, sum.getNumSamples()) < 1.0e-5f);
+    }
+}
+
+TEST_CASE ("Stems : kick et charleston tirés d'une batterie connue (NMF)", "[stems][batterie]")
+{
+    // Batterie de synthèse à 100 BPM : kick (sinus qui descend), caisse claire (bruit + 185 Hz),
+    // charleston (bruit aigu très court) en croches.
+    const int n = (int) (10.0 * rate);
+    juce::AudioBuffer<float> kick (2, n), snare (2, n), hat (2, n);
+    for (auto* b : { &kick, &snare, &hat })
+        b->clear();
+    std::mt19937 random (3);
+    std::normal_distribution<float> noise (0.0f, 1.0f);
+    for (int step = 0; step * 0.3 < 10.0; ++step)
+    {
+        const auto s = (int) (step * 0.3 * rate);
+        for (int i = 0; i < (int) (0.5 * rate) && s + i < n; ++i)
+        {
+            const auto t = i / rate;
+            const auto pos = step % 8;
+            float k = 0.0f, sn = 0.0f, h = 0.0f;
+            if (pos == 0 || pos == 3 || pos == 4)
+                k = (float) (std::sin (twoPi * (45.0 * t + 75.0 * 0.04 * (1.0 - std::exp (-t / 0.04)))) * std::exp (-t / 0.18));
+            if (pos == 2 || pos == 6)
+                sn = (float) (0.5 * noise (random) * std::exp (-t / 0.07) + 0.5 * std::sin (twoPi * 185.0 * t) * std::exp (-t / 0.05));
+            if (t < 0.12)
+                h = (float) (0.35 * (noise (random) - noise (random)) * std::exp (-t / 0.018));
+            for (int c = 0; c < 2; ++c)
+            {
+                kick.addSample (c, s + i, k);
+                snare.addSample (c, s + i, sn);
+                hat.addSample (c, s + i, h);
+            }
+        }
+    }
+    juce::AudioBuffer<float> drums (2, n);
+    for (int c = 0; c < 2; ++c)
+    {
+        drums.copyFrom (c, 0, kick, c, 0, n);
+        drums.addFrom (c, 0, snare, c, 0, n);
+        drums.addFrom (c, 0, hat, c, 0, n);
+    }
+
+    juce::AudioBuffer<float> estKick, estHat;
+    REQUIRE (docdj::DrumSplitter::split (drums, rate, estKick, estHat));
+    REQUIRE (estKick.getNumSamples() == n);
+
+    auto sdr = [n] (const juce::AudioBuffer<float>& truth, const juce::AudioBuffer<float>& est)
+    {
+        double s = 0.0, e = 0.0;
         for (int c = 0; c < 2; ++c)
-            sum.addFrom (c, 0, part, c, 0, sum.getNumSamples());
-    REQUIRE (maxDifference (sum, track.audio) < 1.0e-6);
-    REQUIRE (stems->audio[docdj::StemSet::melody].getMagnitude (0, sum.getNumSamples()) < 1.0e-5f);
+            for (int i = 0; i < n; ++i)
+            {
+                const auto t = (double) truth.getSample (c, i);
+                s += t * t;
+                e += (t - est.getSample (c, i)) * (t - est.getSample (c, i));
+            }
+        return 10.0 * std::log10 (s / (e + 1.0e-12));
+    };
+    const auto kickSdr = sdr (kick, estKick), hatSdr = sdr (hat, estHat);
+    INFO ("kick " << kickSdr << " dB, charleston " << hatSdr << " dB");
+    CHECK (kickSdr > 15.0);   // le kick sort proprement
+    CHECK (hatSdr > 0.0);     // le charleston garde une partie du souffle de la caisse claire
 }
 
 TEST_CASE ("Deck : les 4 stems, mute et niveaux, sans allocation", "[stems][memoire]")

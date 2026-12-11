@@ -25,6 +25,10 @@ namespace docdj
                                float sliderPos, float minSliderPos, float maxSliderPos,
                                juce::Slider::SliderStyle, juce::Slider&) override;
 
+        /** Police des boutons : taille demandée par ui::styleButton (propriété « fontHeight »),
+            jamais plus grande que le bouton ne le permet. */
+        juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override;
+
     private:
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DocLookAndFeel)
     };

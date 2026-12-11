@@ -51,6 +51,9 @@ namespace docdj
         /** Bibliothèque : parcourir et charger (branchés par l'interface). */
         std::function<void (int delta)> onBrowse;
         std::function<void (int deck)> onLoadSelected;
+        /** Pads de performance (onglets STEMS et SAMPLER des decks) : appui, et état pour les voyants. */
+        std::function<void (int deck, int tab, int function)> onPad;
+        std::function<bool (int deck, int tab, int function)> isPadOn;
 
         /** Traite un message comme s'il venait d'un contrôleur (tests). */
         void handleMessage (const juce::MidiMessage& message, bool runEventsNow);

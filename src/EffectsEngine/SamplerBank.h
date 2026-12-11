@@ -17,19 +17,32 @@ namespace docdj
         juce::AudioBuffer<float> audio;
         double sampleRate = 48000.0;
         juce::String name;
+        double bpm = 0.0;   // tempo du son tel qu'il est dans audio (0 = inconnu : pas de synchro)
     };
 
     struct SamplerParameters
     {
+        static constexpr int numSlots = 16;
+        enum Sync { none = 0, deckA, deckB, master };
         std::atomic<float> volume { 0.8f };   // de 0 à 1
+        std::array<std::atomic<float>, numSlots> slotVolume {};   // volume de chaque pad, de 0 à 1
+        std::array<std::atomic<int>, numSlots> slotSync {};       // Sync : tempo suivi par le pad
+
+        SamplerParameters()
+        {
+            for (auto& v : slotVolume)
+                v.store (1.0f);
+        }
     };
 
-    /** Le sampler, dans le thread audio : 8 emplacements, chacun joue son son une fois (un nouvel
-        appui le relance au début), avec fondus pour éviter les clics. Ajouté au Master. */
+    /** Le sampler, dans le thread audio : 16 emplacements (8 pads par deck), chacun joue son son une
+        fois (un nouvel appui le relance au début, sans attendre le temps), avec fondus pour éviter
+        les clics. Un pad synchronisé suit un tempo (son déjà étiré au bon tempo par le service des
+        samples ; le moteur corrige le petit écart restant). Ajouté au Master. */
     class SamplerBank
     {
     public:
-        static constexpr int numSlots = 8;
+        static constexpr int numSlots = SamplerParameters::numSlots;
 
         void prepare (double sampleRate) noexcept;
         void setSound (int slot, const SampleSound* sound) noexcept;
@@ -37,6 +50,9 @@ namespace docdj
 
         /** Écrit (remplace) le son du sampler dans left et right. */
         void render (float* left, float* right, int numSamples, float volume) noexcept;
+        /** gains : volume de chaque pad ; tempos : tempo à suivre pour chaque pad (0 = aucun). */
+        void render (float* left, float* right, int numSamples, float volume,
+                     const std::array<float, numSlots>& gains, const std::array<double, numSlots>& tempos) noexcept;
 
         bool isPlaying (int slot) const noexcept { return slots[(size_t) slot].playing; }
 

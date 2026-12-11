@@ -14,8 +14,9 @@ namespace docdj
 {
     struct FxParameters;
 
-    /** Panneau EFFETS (étape 17) : 2 unités d'effets calées sur le BPM. Pour chacune : la voie (A ou B),
-        l'effet, ON, le dosage et la durée en temps (1/8 à 8). */
+    /** Panneau EFFETS : 2 unités d'effets calées sur le BPM. Pour chacune : la voie (A ou B), la source
+        dans le deck (ENSEMBLE, VOCAL ou INSTRU, avec les stems), l'effet, ON, le dosage et la durée
+        en temps (1/8 à 8). */
     class EffectsPanel final : public juce::Component, private juce::Timer
     {
     public:
@@ -27,7 +28,7 @@ namespace docdj
         struct Unit
         {
             int index = 0;
-            juce::TextButton deckButton, onButton, shorter, longer;
+            juce::TextButton deckButton, sourceButton, onButton, shorter, longer;
             std::array<juce::TextButton, 6> types;
             juce::Slider depth;
             juce::Rectangle<int> beatsArea, titleArea;

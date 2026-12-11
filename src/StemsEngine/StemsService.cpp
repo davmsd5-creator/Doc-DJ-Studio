@@ -6,11 +6,13 @@
 
 #include <juce_cryptography/juce_cryptography.h>
 
+#include "StemsEngine/DrumSplitter.h"
+
 namespace docdj
 {
     namespace
     {
-        const char* const partNames[] = { "vocals", "drums", "bass" };
+        const char* const partNames[] = { "vocals", "drums", "bass", "kick", "hihat" };
     }
 
     StemsService::StemsService (juce::File appFolder, std::unique_ptr<ISeparator> customSeparator)
@@ -34,7 +36,8 @@ namespace docdj
     juce::File StemsService::cacheFolderFor (const juce::File& file) const
     {
         const auto key = file.getFullPathName() + "|" + juce::String (file.getSize()) + "|"
-                         + juce::String (file.getLastModificationTime().toMilliseconds());
+                         + juce::String (file.getLastModificationTime().toMilliseconds())
+                         + "|v" + juce::String (MdxSeparator::version);   // nouvelle séparation : nouveau cache
         return stemsFolder.getChildFile (juce::MD5 (key.toUTF8()).toHexString());
     }
 
@@ -135,14 +138,15 @@ namespace docdj
     {
         const auto& track = *job.track;
         const auto folder = cacheFolderFor (track.info.file);
-        juce::AudioBuffer<float> parts[3];
+        juce::AudioBuffer<float> parts[numCachedParts];
 
         if (folder.getChildFile ("ok").existsAsFile())
         {
             setStatus (job.deck, State::loading, 0.0f, juce::String::fromUTF8 ("Lecture du cache…"));
             if (readCache (folder, track, parts) && isCurrent (job))
             {
-                auto stems = buildStemSet (track, std::move (parts[0]), std::move (parts[1]), std::move (parts[2]));
+                auto stems = buildStemSet (track, std::move (parts[0]), std::move (parts[1]), std::move (parts[2]),
+                                           std::move (parts[3]), std::move (parts[4]));
                 setStatus (job.deck, State::ready, 1.0f, juce::String::fromUTF8 ("Stems prêts"));
                 const std::lock_guard guard (lock);
                 ready.emplace_back (job.deck, job.track, std::move (stems));
@@ -189,11 +193,17 @@ namespace docdj
 
         for (int i = 0; i < 3; ++i)
             parts[i] = resampleBuffer (separated[i], MdxModel::sampleRate, rate, track.audio.getNumSamples());
+
+        // Kick et charleston tirés de la batterie (quelques secondes).
+        setStatus (job.deck, State::separating, 0.99f, juce::String::fromUTF8 ("Kick et charleston…"));
+        if (! DrumSplitter::split (parts[1], rate, parts[3], parts[4], [this, &job] { return isCurrent (job); }))
+            return;
         writeCache (folder, rate, parts);
 
         if (! isCurrent (job))
             return;
-        auto stems = buildStemSet (track, std::move (parts[0]), std::move (parts[1]), std::move (parts[2]));
+        auto stems = buildStemSet (track, std::move (parts[0]), std::move (parts[1]), std::move (parts[2]),
+                                   std::move (parts[3]), std::move (parts[4]));
         setStatus (job.deck, State::ready, 1.0f, juce::String::fromUTF8 ("Stems prêts"));
         const std::lock_guard guard (lock);
         ready.emplace_back (job.deck, job.track, std::move (stems));
@@ -201,7 +211,8 @@ namespace docdj
     }
 
     std::shared_ptr<StemSet> StemsService::buildStemSet (const LoadedTrack& track, juce::AudioBuffer<float> vocals,
-                                                         juce::AudioBuffer<float> drums, juce::AudioBuffer<float> bass)
+                                                         juce::AudioBuffer<float> drums, juce::AudioBuffer<float> bass,
+                                                         juce::AudioBuffer<float> kick, juce::AudioBuffer<float> hihat)
     {
         auto stems = std::make_shared<StemSet>();
         const auto length = track.audio.getNumSamples();
@@ -213,14 +224,30 @@ namespace docdj
         fit (drums);
         fit (bass);
 
-        // Melody = original − (Vocals + Drums + Bass) : la somme des 4 redonne le morceau exact.
+        // Melody = original − (Vocals + Drums + Bass) : la somme de toutes les parties redonne le morceau exact.
         juce::AudioBuffer<float> melody (2, length);
         for (int c = 0; c < 2; ++c)
         {
-            melody.copyFrom (c, 0, track.audio, c, 0, length);
+            melody.copyFrom (c, 0, track.audio, juce::jmin (c, track.audio.getNumChannels() - 1), 0, length);
             for (auto* part : { &vocals, &drums, &bass })
                 melody.addFrom (c, 0, *part, c, 0, length, -1.0f);
         }
+
+        // Batterie en 3 parties : kick, charleston et le reste (= batterie − kick − charleston).
+        if (kick.getNumSamples() > 0 && hihat.getNumSamples() > 0)
+        {
+            fit (kick);
+            fit (hihat);
+            for (int c = 0; c < 2; ++c)
+            {
+                drums.addFrom (c, 0, kick, c, 0, length, -1.0f);
+                drums.addFrom (c, 0, hihat, c, 0, length, -1.0f);
+            }
+            stems->audio[StemSet::kick] = std::move (kick);
+            stems->audio[StemSet::hihat] = std::move (hihat);
+            stems->hasDrumParts = true;
+        }
+
         stems->audio[StemSet::vocals] = std::move (vocals);
         stems->audio[StemSet::melody] = std::move (melody);
         stems->audio[StemSet::bass] = std::move (bass);
@@ -228,9 +255,9 @@ namespace docdj
         return stems;
     }
 
-    bool StemsService::readCache (const juce::File& folder, const LoadedTrack& track, juce::AudioBuffer<float> (&parts)[3]) const
+    bool StemsService::readCache (const juce::File& folder, const LoadedTrack& track, juce::AudioBuffer<float> (&parts)[numCachedParts]) const
     {
-        for (int i = 0; i < 3; ++i)
+        for (int i = 0; i < numCachedParts; ++i)
         {
             std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (folder.getChildFile (juce::String (partNames[i]) + ".ogg")));
             if (reader == nullptr)
@@ -242,24 +269,24 @@ namespace docdj
         return true;
     }
 
-    bool StemsService::writeCache (const juce::File& folder, double sampleRate, const juce::AudioBuffer<float> (&parts)[3]) const
+    bool StemsService::writeCache (const juce::File& folder, double sampleRate, const juce::AudioBuffer<float> (&parts)[numCachedParts]) const
     {
         folder.createDirectory();
         juce::OggVorbisAudioFormat ogg;
-        for (int i = 0; i < 3; ++i)
+        for (int i = 0; i < numCachedParts; ++i)
         {
             const auto file = folder.getChildFile (juce::String (partNames[i]) + ".ogg");
             file.deleteFile();
             std::unique_ptr<juce::OutputStream> out (file.createOutputStream());
             if (out == nullptr)
                 return false;
-            std::unique_ptr<juce::AudioFormatWriter> writer (ogg.createWriterFor (out.get(), sampleRate, 2, 16, {}, 7));   // ≈ 224 kbit/s
+            std::unique_ptr<juce::AudioFormatWriter> writer (ogg.createWriterFor (out.get(), sampleRate, 2, 16, {}, 9));   // ≈ 320 kbit/s
             if (writer == nullptr)
                 return false;
             out.release();
             writer->writeFromAudioSampleBuffer (parts[i], 0, parts[i].getNumSamples());
         }
-        return folder.getChildFile ("ok").replaceWithText ("DOC DJ STUDIO stems v1");
+        return folder.getChildFile ("ok").replaceWithText ("DOC DJ STUDIO stems v" + juce::String (MdxSeparator::version));
     }
 
     bool StemsService::downloadModels (const Job& job, juce::String& error)
