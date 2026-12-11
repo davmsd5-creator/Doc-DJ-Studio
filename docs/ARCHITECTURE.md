@@ -147,3 +147,24 @@ libère qu'une fois lâchés.
 Dans `Mixer` (étapes 6-7) : `MixerParameters` (réglages atomiques écrits par l'interface ou le MIDI,
 et correspondances des boutons), `ChannelStrip` (gain, EQ isolateur Linkwitz-Riley, filtre à variables
 d'état) et `Mixer` (volumes, crossfader, Master, protection, bus CUE et casque).
+
+Étapes 8 à 11 :
+
+- `BPMEngine/BpmMath` : calculs de tempo (ratio, pitch, ×2 / ×½ pour le SYNC) et `TapTempo`.
+- `MasterClock` : l'horloge Master (Interne, Deck A, Deck B, Externe). Une source deck à l'arrêt
+  continue sur sa lancée (même tempo, même phase). La phase publiée correspond à la fin du bloc,
+  comme la position des decks.
+- `DeckEngine/DeckControls` : réglages continus d'un deck (pitch, plage, bend, Key Lock, SYNC,
+  quantize, jog, niveaux des stems), atomiques, écrits par l'interface ou le MIDI.
+- `DeckPlayer` : tempo, Key Lock (Signalsmith Stretch, avec `outputSeek` pour que le son
+  corresponde à la position, et un premier passage dans `prepare()` qui réserve toute la mémoire),
+  jog (la main déplace une cible que le disque suit en 12 ms ; sans la main, un tour décale
+  la phase de 0,18 s), hot cues, boucles (sans Key Lock : fondu enchaîné de 4 ms au retour ;
+  avec Key Lock : le Stretch lit en continu dans la boucle), grille et quantize.
+- `AudioRenderer` : au début de chaque bloc, l'horloge calcule tempo et phase, puis chaque deck
+  en SYNC prend son tempo et corrige sa phase (saut au moment du SYNC ou du PLAY, puis correction
+  de ±2 % au plus). Plusieurs écrivains (interface, MIDI) peuvent poster des commandes : ils passent
+  l'un après l'autre, le thread audio ne prend jamais ce verrou.
+- `DeckManager/Waveform` : crêtes des graves, médiums et aigus par tranche de 128 échantillons,
+  calculées au chargement. `UserInterface` : `ScrollingWaveform`, `TrackOverview`, `JogWheel`,
+  `BpmPanel`, `DeckComponent`.

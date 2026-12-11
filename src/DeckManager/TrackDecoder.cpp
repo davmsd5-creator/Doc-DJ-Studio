@@ -106,6 +106,8 @@ namespace docdj
         info.bitsPerSample = isLossless (extension) ? (int) reader->bitsPerSample : 0;
         info.lengthInSamples = length;
 
+        track->waveform = computeWaveform (track->audio, sampleRate);
+
         DecodeResult result;
         result.status = Status::loaded;
         result.track = std::move (track);

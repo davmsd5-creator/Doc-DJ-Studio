@@ -20,6 +20,17 @@ namespace docdj
         double position = 0.0;    // en secondes
         double cuePoint = 0.0;    // en secondes
         double length = 0.0;      // en secondes
+        double sampleRate = 0.0;  // fréquence du morceau
+
+        double nativeBpm = 0.0;   // BPM d'origine (0 = inconnu)
+        double bpm = 0.0;         // BPM actuel
+        double pitchPercent = 0.0;
+        double beats = 0.0;       // temps depuis le 1er temps de la grille
+        double firstBeat = 0.0;   // en secondes
+        SyncStatus syncStatus = SyncStatus::off;
+        bool keyLock = false, scratching = false, looping = false, stemsActive = false;
+        double loopStart = -1.0, loopEnd = -1.0;                       // en secondes
+        std::array<double, DeckPlayer::numHotCues> hotCues {};        // en secondes, -1 = vide
     };
 
     /** Moteur audio : ouvre la sortie audio et y envoie le travail du thread audio.
@@ -71,6 +82,20 @@ namespace docdj
         void deckSeek (int deck, double seconds);
 
         DeckPlaybackState getDeckState (int deck) const;
+
+        /** Commande d'un deck (hot cues, boucles, grille...) : voir AudioCommand. */
+        bool deckCommand (AudioCommand::Type type, int deck, double value = 0.0, double value2 = 0.0, std::uint64_t number = 0);
+        /** Grille d'un deck : BPM d'origine (0 = inconnu) et 1er temps, en secondes. */
+        void setDeckBeatgrid (int deck, double nativeBpm, double firstBeatSeconds);
+        /** Hot cue n à une position donnée (en secondes ; négatif = effacer). */
+        void setDeckHotCue (int deck, int index, double seconds);
+        bool clockCommand (AudioCommand::Type type, double value = 0.0);
+
+        DeckControls& getDeckControls (int deck) noexcept          { return renderer.getDeckControls (deck); }
+        ClockParameters& getClockParameters() noexcept              { return renderer.getClockParameters(); }
+        const ClockFeedback& getClockFeedback() const noexcept      { return renderer.getClockFeedback(); }
+        /** Le morceau que le thread audio a (ou va avoir) sur ce deck. */
+        std::shared_ptr<const LoadedTrack> getDeckTrack (int deck) const;
 
         //==============================================================================
         // Mixer (étape 6) : réglages écrits directement (valeurs atomiques), niveaux lus.

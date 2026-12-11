@@ -9,7 +9,9 @@
 #include "AudioEngine/AudioEngine.h"
 #include "DeckManager/DeckManager.h"
 #include "UserInterface/AudioSettingsComponent.h"
+#include "UserInterface/BpmPanel.h"
 #include "UserInterface/DeckComponent.h"
+#include "UserInterface/WaveformView.h"
 #include "UserInterface/MixerComponent.h"
 #include "UserInterface/PlaceholderPanel.h"
 #include "UserInterface/StatusBar.h"
@@ -22,7 +24,8 @@ namespace docdj
         Les zones encore vides sont des panneaux « À venir » : la mise en page
         est en place, les fonctions arrivent étape par étape.
     */
-    class MainComponent final : public juce::Component
+    class MainComponent final : public juce::Component,
+                                  public juce::DragAndDropContainer
     {
     public:
         MainComponent (AudioEngine& engine, DeckManager& deckManager);
@@ -38,11 +41,14 @@ namespace docdj
 
         AudioEngine& engine;
         TopBar topBar;
-        PlaceholderPanel overview;
+        juce::Component overview;
+        ScrollingWaveform waveformA, waveformB;
         DeckComponent deckA;
         MixerComponent mixer;
         DeckComponent deckB;
-        PlaceholderPanel library, bpmPanel, stemsPanel, effects, sampler;
+        PlaceholderPanel library;
+        BpmPanel bpmPanel;
+        PlaceholderPanel stemsPanel, effects, sampler;
         StatusBar statusBar;
         juce::TooltipWindow tooltipWindow { this, 600 };
 

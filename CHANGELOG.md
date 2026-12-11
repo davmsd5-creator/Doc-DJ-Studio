@@ -2,6 +2,31 @@
 
 Toutes les évolutions notables de DOC DJ STUDIO sont notées ici.
 
+## [0.6.0] - Étapes 8 à 11 : tempo, horloge Master, SYNC, Key Lock, waveforms et jog
+
+### Ajouté
+
+- **Pitch** : fader de pitch par deck (vers le bas = plus rapide), plages ±6 à ±50 %, double-clic = 0 %.
+- **BPM du morceau** (bouton BPM) : saisie au 0,01 près, ×2, ×½, « un temps tombe ici » pour caler la grille.
+- **Horloge Master** (panneau BPM MANUEL · MASTER CLOCK) : Interne, Deck A, Deck B ou Externe.
+  En Externe, le BPM du DJ précédent se saisit ou se tape (TAP) ; chaque TAP cale aussi la phase.
+  Flash des 4 temps, PHASE ◀ / ▶ pour ajuster la phase à l'oreille.
+- **SYNC** et **MASTER** sur chaque deck : le deck en SYNC prend le tempo de l'horloge (ou ×2 / ×½
+  pour rester dans la plage), cale sa phase et la garde. Hors de la plage, il ne bouge pas et l'écrit.
+- **Key Lock** (bouton KEY) : le tempo change, la tonalité reste (Signalsmith Stretch, licence MIT).
+- **Waveforms** des deux decks qui défilent (graves, médiums, aigus ; grille des temps, CUE, hot cues,
+  boucle) ; glisser = scratch, molette = zoom. Vue du morceau entier dans chaque deck (clic = aller à).
+- **Jog** inspiré de Serato (dessin original) : anneau de progression, alerte rouge 30 s avant la fin,
+  repère qui tourne à 33⅓ tours/min, hot cues sur l'anneau, BPM et pitch au centre.
+  Clic + rotation = scratch, molette = nudge.
+- **8 hot cues** (Maj+clic pour effacer), **boucles** (LOOP 1/8 à 32 temps, ½, ×2, IN, OUT,
+  EXIT/RELOOP), **saut de temps** ◀ ▶, **quantize** (Q).
+- Fichiers passés au lancement (« Ouvrir avec ») chargés sur les decks A puis B.
+
+### Vérifié
+
+- Tests automatiques (Linux) : voir docs/TESTING.md, section « Étapes 8 à 11 ».
+
 ## [0.5.0] - Étapes 6 et 7 : mixer, sortie Master et casque
 
 ### Ajouté

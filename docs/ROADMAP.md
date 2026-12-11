@@ -11,10 +11,10 @@ Chaque étape est compilée, testée et validée avant de passer à la suivante.
 | 5 | Lecture de fichiers audio (PLAY, CUE, position) | Fait (v0.4.0) |
 | 6 | Mixer et routage audio | Fait (v0.5.0) |
 | 7 | Sortie Master et préécoute casque | Fait (v0.5.0) |
-| 8 | Manual BPM Input | À venir |
-| 9 | External Master Clock | À venir |
-| 10 | Synchronisation et alignement de phase (avec Key Lock) | À venir |
-| 11 | Interface graphique (waveforms, jog façon Serato, dessin original) | À venir |
+| 8 | Manual BPM Input | Fait (v0.6.0) |
+| 9 | External Master Clock | Fait (v0.6.0) |
+| 10 | Synchronisation et alignement de phase (avec Key Lock) | Fait (v0.6.0) |
+| 11 | Interface graphique (waveforms, jog façon Serato, dessin original) | Fait (v0.6.0) |
 | 12 | Bibliothèque musicale | À venir |
 | 13 | Analyse BPM et Beatgrid | À venir |
 | 14 | Stems Engine | À venir |
@@ -83,3 +83,22 @@ compilée, testée automatiquement et vérifiée sur GitHub Actions (macOS et Wi
 - [x] CUE par voie, mélange CUE/Master, volume casque, sorties 3-4 automatiques.
 - [x] Tests automatiques (niveaux mesurés, aucune allocation).
 - [ ] Écoute par DOC ART : Master et casque sur le DDJ-FLX10.
+
+## Étapes 8 à 11 : tempo, horloge Master, SYNC, Key Lock, interface
+
+- [x] BPM du morceau saisi à la main (0,01 près), ×2, ×½, grille calée « un temps tombe ici ».
+- [x] Pitch par fader (plages ±6, 8, 10, 16, 25, 50 %), pitch bend, nudge au jog.
+- [x] Horloge Master : Interne, Deck A, Deck B, Externe (BPM du DJ précédent saisi ou tapé, TAP),
+      flash des temps, décalage de phase ◀ / ▶.
+- [x] SYNC : tempo exact, ou ×2 / ×½ ; hors de la plage, le deck ne bouge pas et le dit.
+      Phase calée au moment du SYNC ou du PLAY, puis tenue (correction de ±2 % au plus).
+- [x] Key Lock (Signalsmith Stretch, MIT), sans retard entre le son et la position.
+- [x] Waveforms 3 bandes qui défilent (grille, CUE, hot cues, boucle), vue du morceau entier.
+- [x] Jog inspiré de Serato : anneau de progression, alerte de fin, repère à 33⅓ tours/min, hot cues ;
+      scratch à la souris (jog ou waveform), nudge à la molette.
+- [x] 8 hot cues, boucles (auto 1/8 à 32 temps, IN/OUT, ½, ×2, EXIT/RELOOP), saut de temps, quantize.
+- [x] Morceaux passés au lancement (« Ouvrir avec ») chargés sur les decks A et B.
+- [x] Tests : calculs de tempo, TAP, SYNC (tempo et phase, hors plage), horloge externe, Key Lock
+      (note gardée, son calé sur la position), hot cues, boucles (avec et sans Key Lock), jog,
+      waveform, aucune allocation dans le rendu.
+- [ ] Essai par DOC ART sur son Mac.

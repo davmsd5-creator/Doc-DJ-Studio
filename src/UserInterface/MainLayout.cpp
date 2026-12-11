@@ -11,34 +11,30 @@ namespace docdj
         LayoutZones z;
         auto r = area;
 
-        // Bandeaux fixes : barre du haut, barre d'état, ligne effets + sampler.
         z.topBar    = r.removeFromTop (44);
         z.statusBar = r.removeFromBottom (24);
 
-        // Colonne de droite : même largeur pour le sampler et les panneaux BPM / Stems.
+        // En bas : effets, et sampler sous la colonne de droite.
         const int sideWidth = juce::jlimit (240, 360, area.getWidth() / 5);
-
-        auto bottomRow = r.removeFromBottom (56);
+        auto bottomRow = r.removeFromBottom (juce::jlimit (80, 130, r.getHeight() / 7));
         z.sampler = bottomRow.removeFromRight (sideWidth);
         z.effects = bottomRow;
 
-        // Waveforms des decks, en haut.
-        z.overview = r.removeFromTop (juce::jlimit (48, 96, r.getHeight() / 10));
+        // Colonne de droite : BPM manuel (horloge Master) puis Stems Mixer.
+        auto side = r.removeFromRight (sideWidth);
+        z.bpmPanel   = side.removeFromTop (juce::roundToInt (side.getHeight() * 0.42));
+        z.stemsPanel = side;
 
-        // Deck A, mixer au centre, Deck B.
-        auto decksRow = r.removeFromTop (juce::roundToInt (r.getHeight() * 0.55));
+        // Waveforms des deux decks, puis decks et mixer, puis bibliothèque.
+        z.overview = r.removeFromTop (juce::jlimit (90, 220, r.getHeight() / 5));
+        const int decksHeight = juce::jlimit (juce::jmin (300, r.getHeight()), 440, juce::roundToInt (r.getHeight() * 0.62));
+        auto decksRow = r.removeFromTop (decksHeight);
         const int mixerWidth = juce::jlimit (220, 360, decksRow.getWidth() / 5);
         const int deckWidth  = (decksRow.getWidth() - mixerWidth) / 2;
         z.deckA = decksRow.removeFromLeft (deckWidth);
         z.deckB = decksRow.removeFromRight (deckWidth);
         z.mixer = decksRow;
-
-        // Bibliothèque en bas, panneaux BPM manuel et Stems Mixer à droite.
-        auto side = r.removeFromRight (sideWidth);
-        z.library    = r;
-        z.bpmPanel   = side.removeFromTop (juce::roundToInt (side.getHeight() * 0.45));
-        z.stemsPanel = side;
-
+        z.library = r;
         return z;
     }
 }

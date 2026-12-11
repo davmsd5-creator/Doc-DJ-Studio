@@ -141,3 +141,17 @@ le test à l'oreille sur Mac et sur PC reste nécessaire.
 6. « À propos » ouvre une fenêtre avec la version, la licence et le lien GitHub ; « Fermer » la ferme.
 7. La fenêtre s'agrandit et se réduit jusqu'à sa taille minimale sans chevauchement.
 8. La barre d'état affiche la version, le système et le processeur.
+
+## Étapes 8 à 11
+
+- calculs de tempo : ratio, pitch, demi-tons, arrondi au 0,01 BPM, phase ramenée entre −½ et +½ temps ;
+- SYNC : tempo exact, ×½ et ×2, refus hors de la plage, BPM inconnu ;
+- TAP : moyenne des tapes, tape un peu en retard, remise à zéro après une pause ;
+- Key Lock : 440 Hz joué à +10 % reste à 440 Hz (484 Hz sans Key Lock) ; avec et sans Key Lock,
+  le son reste calé à moins de 3 ms à −6 %, 0 % et +6 % ;
+- SYNC sur deux morceaux de clics (124 et 120 BPM) : tempo pris, phase calée à 1 % de temps près,
+  tenue 10 s, suit le pitch du Master ; horloge externe : BPM saisi, PHASE et TAP suivis tout de suite ;
+- hot cues (pose calée sur le temps, saut, effacement), boucles (auto, ½, sortie, saut de temps),
+  boucle avec Key Lock, jog (main posée, scratch d'un dixième de tour = 0,18 s, reprise, nudge) ;
+- waveform : chaque bande reçoit sa fréquence ;
+- aucune allocation dans le rendu avec SYNC, Key Lock, boucles, hot cues et scratch en même temps.

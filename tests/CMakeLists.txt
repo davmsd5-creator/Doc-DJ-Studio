@@ -17,7 +17,8 @@ target_sources(DocDJTests PRIVATE
     unit/DecoderTests.cpp
     unit/DeckTests.cpp
     unit/DeckPlayerTests.cpp
-    unit/MixerTests.cpp)
+    unit/MixerTests.cpp
+    unit/TempoSyncTests.cpp)
 
 # Fichiers audio de test (petits, generes pour l'occasion : voir data/README.md).
 target_compile_definitions(DocDJTests PRIVATE

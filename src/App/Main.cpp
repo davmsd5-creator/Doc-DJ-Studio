@@ -11,6 +11,7 @@
 #include "AudioEngine/AudioEngine.h"
 #include "Core/BuildInfo.h"
 #include "DeckManager/DeckManager.h"
+#include "DeckManager/TrackDecoder.h"
 #include "Settings/AppSettings.h"
 #include "UserInterface/DocLookAndFeel.h"
 #include "UserInterface/FrenchTranslations.h"
@@ -27,7 +28,7 @@ namespace docdj
         const juce::String getApplicationVersion() override { return build::version; }
         bool moreThanOneInstanceAllowed() override          { return false; }
 
-        void initialise (const juce::String&) override
+        void initialise (const juce::String& commandLine) override
         {
             lookAndFeel = std::make_unique<DocLookAndFeel>();
             juce::LookAndFeel::setDefaultLookAndFeel (lookAndFeel.get());
@@ -46,6 +47,28 @@ namespace docdj
             deckAudioLink = std::make_unique<DeckAudioLink> (*deckManager, *audioEngine);
 
             mainWindow = std::make_unique<MainWindow> (getApplicationName(), *audioEngine, *deckManager);
+            loadFilesFrom (commandLine);
+        }
+
+        /** Morceaux passés au lancement (« Ouvrir avec », ou en ligne de commande) : Deck A, puis Deck B. */
+        void loadFilesFrom (const juce::String& commandLine)
+        {
+            int deckIndex = 0;
+            for (const auto& argument : juce::StringArray::fromTokens (commandLine, true))
+            {
+                const juce::File file (argument.unquoted());
+                if (deckIndex < kDefaultActiveDecks && juce::File::isAbsolutePath (argument.unquoted()) && file.existsAsFile()
+                    && canLoadFile (deckManager->getFormats(), file))
+                    deckManager->getDeck (deckIndex++).load (file);
+            }
+        }
+
+        void anotherInstanceStarted (const juce::String& commandLine) override
+        {
+            if (mainWindow != nullptr)
+                mainWindow->toFront (true);
+            if (deckManager != nullptr)
+                loadFilesFrom (commandLine);
         }
 
         void shutdown() override
@@ -78,11 +101,6 @@ namespace docdj
             quit();
         }
 
-        void anotherInstanceStarted (const juce::String&) override
-        {
-            if (mainWindow != nullptr)
-                mainWindow->toFront (true);
-        }
 
     private:
         // Appelé quand la sortie audio change (choix dans Settings, contrôleur branché...).

@@ -178,10 +178,57 @@ namespace docdj
             return state;
 
         state.hasTrack = true;
+        state.sampleRate = sampleRate;
         state.playing = feedback.playing.load();
         state.position = feedback.position.load() / sampleRate;
         state.cuePoint = feedback.cuePoint.load() / sampleRate;
+        state.nativeBpm = feedback.nativeBpm.load();
+        state.bpm = feedback.bpm.load();
+        state.pitchPercent = feedback.pitchPercent.load();
+        state.beats = feedback.beats.load();
+        state.firstBeat = feedback.firstBeat.load() / sampleRate;
+        state.syncStatus = (SyncStatus) feedback.syncStatus.load();
+        state.keyLock = feedback.keyLock.load();
+        state.scratching = feedback.scratching.load();
+        state.looping = feedback.looping.load();
+        state.stemsActive = feedback.stemsActive.load();
+        const auto loopStart = feedback.loopStart.load(), loopEnd = feedback.loopEnd.load();
+        state.loopStart = loopStart >= 0.0 ? loopStart / sampleRate : -1.0;
+        state.loopEnd = loopEnd >= 0.0 ? loopEnd / sampleRate : -1.0;
+        for (size_t h = 0; h < state.hotCues.size(); ++h)
+        {
+            const auto cue = feedback.hotCues[h].load();
+            state.hotCues[h] = cue >= 0.0 ? cue / sampleRate : -1.0;
+        }
         return state;
+    }
+
+    bool AudioEngine::deckCommand (AudioCommand::Type type, int deck, double value, double value2, std::uint64_t number)
+    {
+        return renderer.post (AudioCommand::forDeck (type, deck, value, value2, number));
+    }
+
+    void AudioEngine::setDeckBeatgrid (int deck, double nativeBpm, double firstBeatSeconds)
+    {
+        if (const auto& track = handOff.getTrack (deck))
+            deckCommand (AudioCommand::Type::setBeatgrid, deck, nativeBpm, firstBeatSeconds * track->info.sampleRate);
+    }
+
+    void AudioEngine::setDeckHotCue (int deck, int index, double seconds)
+    {
+        if (const auto& track = handOff.getTrack (deck))
+            deckCommand (AudioCommand::Type::setHotCueAt, deck, seconds < 0.0 ? -1.0 : seconds * track->info.sampleRate,
+                         0.0, (std::uint64_t) index);
+    }
+
+    bool AudioEngine::clockCommand (AudioCommand::Type type, double value)
+    {
+        return renderer.post (AudioCommand::forDeck (type, 0, value));
+    }
+
+    std::shared_ptr<const LoadedTrack> AudioEngine::getDeckTrack (int deck) const
+    {
+        return handOff.getTrack (deck);
     }
 
     void AudioEngine::timerCallback()

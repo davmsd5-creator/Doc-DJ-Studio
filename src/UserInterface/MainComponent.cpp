@@ -13,15 +13,14 @@ namespace docdj
 {
     MainComponent::MainComponent (AudioEngine& audioEngine, DeckManager& deckManager)
         : engine     (audioEngine),
-          overview   ("WAVEFORMS", fr ("étape 11 : les waveforms des deux decks, l'une au-dessus de l'autre"),
-                      theme::neutral),
+          waveformA  (audioEngine, 0, theme::deckA),
+          waveformB  (audioEngine, 1, theme::deckB),
           deckA      (deckManager.getDeck (0), deckManager, audioEngine, theme::deckA),
           mixer      (audioEngine),
           deckB      (deckManager.getDeck (1), deckManager, audioEngine, theme::deckB),
           library    (fr ("BIBLIOTHÈQUE"), fr ("étape 12 : morceaux, recherche, playlists, historique"),
                       theme::neutral),
-          bpmPanel   ("BPM MANUEL", fr ("étapes 8 et 9 : BPM du DJ précédent, TAP, Manual Master"),
-                      theme::accent),
+          bpmPanel   (audioEngine),
           stemsPanel ("STEMS MIXER", fr ("étapes 14 à 16 : Vocals, Drums, Bass, Melody"),
                       theme::neutral),
           effects    ("EFFETS", fr ("étape 17 : Echo, Reverb, Flanger, Phaser, Filter, Delay"),
@@ -34,7 +33,10 @@ namespace docdj
         topBar.onSettingsClicked = [this] { showAudioSettingsWindow(); };
         addAndMakeVisible (topBar);
 
-        for (auto* panel : { &overview, &library, &bpmPanel, &stemsPanel, &effects, &sampler })
+        overview.addAndMakeVisible (waveformA);
+        overview.addAndMakeVisible (waveformB);
+        for (auto* panel : { &overview, (juce::Component*) &library, (juce::Component*) &bpmPanel,
+                             (juce::Component*) &stemsPanel, (juce::Component*) &effects, (juce::Component*) &sampler })
             addAndMakeVisible (panel);
 
         addAndMakeVisible (deckA);
@@ -63,6 +65,11 @@ namespace docdj
 
         topBar.setBounds (z.topBar);
         overview.setBounds (z.overview);
+        {
+            auto waves = overview.getLocalBounds().reduced (theme::gap / 2);
+            waveformA.setBounds (waves.removeFromTop (waves.getHeight() / 2).withTrimmedBottom (1));
+            waveformB.setBounds (waves.withTrimmedTop (1));
+        }
         deckA.setBounds (z.deckA);
         mixer.setBounds (z.mixer);
         deckB.setBounds (z.deckB);

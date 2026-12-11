@@ -25,3 +25,13 @@ if (DOCDJ_BUILD_TESTS)
         GIT_PROGRESS   TRUE)
     FetchContent_MakeAvailable(Catch2)
 endif()
+
+# Key Lock (etape 10) : Signalsmith Stretch (licence MIT), qui apporte signalsmith-linear (MIT).
+# Sans ses sous-modules (outils en ligne de commande inutiles ici).
+FetchContent_Declare(signalsmith-stretch
+    GIT_REPOSITORY https://github.com/Signalsmith-Audio/signalsmith-stretch.git
+    GIT_TAG        1.4.0
+    GIT_SHALLOW    TRUE
+    GIT_SUBMODULES ""
+    GIT_PROGRESS   TRUE)
+FetchContent_MakeAvailable(signalsmith-stretch)
